@@ -26,7 +26,7 @@ test("launches grok's ACP agent through the shared leader", () => {
 });
 
 test("status reports supported, newer and too old releases", async () => {
-  expect(await grokStatus(launch(await fakeGrok("grok 1.0.92 (abc)")))).toEqual({
+  expect(await grokStatus(launch(await fakeGrok("grok 1.0.97 (abc) [stable]")))).toEqual({
     available: true,
   });
   const newer = await grokStatus(launch(await fakeGrok("grok 5.0.0 (abc)")));

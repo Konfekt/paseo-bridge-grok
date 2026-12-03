@@ -21,13 +21,15 @@ test("Grok releases are verified up to the tested one and tentative beyond", () 
 
 test("Paseo's tested minor line is verified and newer lines are tentative", () => {
   expect(paseoSupport("0.16.0")).toBe("verified");
-  expect(paseoSupport("0.16.9")).toBe("verified");
-  expect(paseoSupport("0.17.0")).toBe("tentative");
+  expect(paseoSupport("0.19.1")).toBe("verified");
+  expect(paseoSupport("0.19.9")).toBe("verified");
+  expect(paseoSupport("0.20.0")).toBe("tentative");
   expect(paseoSupport("0.15.9")).toBe("unsupported");
 });
 
 test("parses grok --version output", () => {
   expect(parseGrokVersionOutput("grok 1.0.92 (b06756fd6256)")).toBe("1.0.92");
+  expect(parseGrokVersionOutput("grok 1.0.97 (945b2101f8a1) [alpha]")).toBe("1.0.97");
   expect(parseGrokVersionOutput("grok v1.1.0-rc.1\n")).toBe("1.1.0-rc.1");
   expect(parseGrokVersionOutput("unknown")).toBeNull();
 });

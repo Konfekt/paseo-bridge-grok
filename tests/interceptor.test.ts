@@ -4,6 +4,7 @@ import {
   CATALOG_SESSION_PREFIX,
   GrokStreamInterceptor,
   type JsonRpcMessage,
+  SESSION_OPEN_META,
   turnEndState,
 } from "../src/interceptor.js";
 
@@ -86,7 +87,7 @@ describe("GrokStreamInterceptor", () => {
   test("forwards Paseo's own session/new and attaches to the created session", () => {
     const { interceptor } = setup();
     const sent = interceptor.outbound(
-      rpc({ id: 2, method: "session/new", params: { cwd: "/p", _meta: { _paseo: {} } } }),
+      rpc({ id: 2, method: "session/new", params: { cwd: "/p", _meta: SESSION_OPEN_META } }),
     );
     expect(sent.forward).not.toBeNull();
     interceptor.inbound(rpc({ id: 2, result: { sessionId: "native-9" } }));

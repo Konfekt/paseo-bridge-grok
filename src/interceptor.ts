@@ -39,6 +39,11 @@ export interface InterceptorHooks {
 
 /** Prefix of the session ID answered locally for Paseo's catalog requests. */
 export const CATALOG_SESSION_PREFIX = "paseo-bridge-grok-catalog-";
+/**
+ * `_meta` the provider sends with an agent's own `session/new` and `session/load`, so it can be
+ * told apart from a catalog request; Paseo's ACP helpers send no metadata of their own.
+ */
+export const SESSION_OPEN_META = { _paseo: {} };
 
 const CHUNK_KINDS = new Set(["agent_message_chunk", "agent_thought_chunk", "user_message_chunk"]);
 /** How many delivered update keys to remember for matching the session log against. */

@@ -108,6 +108,21 @@ test.skipIf(!grok)(
         })
         .toBeNull();
 
+      // Discovery loads a stored agent again, so terminal turns keep reaching Paseo.
+      await daemon.agentManager.closeAgent(agentId);
+      expect(daemon.agentManager.getAgent(agentId) ?? null).toBeNull();
+      await expect
+        .poll(() => daemon.agentManager.getAgent(agentId) ?? null, { timeout: 15_000 })
+        .not.toBeNull();
+      const reloaded = terminal.call("session/prompt", {
+        sessionId,
+        prompt: [{ type: "text", text: "slow work after reload" }],
+      });
+      await expect
+        .poll(() => daemon.agentManager.getAgent(agentId)?.activeTurnId, { timeout: 15_000 })
+        .toMatch(/^grok-turn:/);
+      await reloaded;
+
       // Catalog requests answer from Grok's model list; no extra Grok session was created.
       const stored = await readdir(join(grokHome, "sessions"), { recursive: true });
       expect(stored.filter((entry) => entry.endsWith("summary.json"))).toHaveLength(1);

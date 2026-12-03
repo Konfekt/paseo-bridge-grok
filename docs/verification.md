@@ -4,12 +4,18 @@ What the automated checks cover, which releases they ran against, and what to ch
 
 ## Supported versions
 
-| Component  | Verified                                                                | Accepted                                                           | Rejected                                           |
-| ---------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------- |
-| Grok Build | 1.0.60 – 1.0.92 (live test passes on 1.0.60, 1.0.75, 1.0.85 and 1.0.92) | Newer releases and pre-releases, with a one-time warning           | Below 1.0.60; 1.0.50 and 1.0.55 fail the live test |
-| Paseo host | 0.16.x (locked helpers 0.16.2; daemons 0.16.0 and 0.16.2), 0.17.0       | Anything matching `>=0.16.0`; above 0.16.x with a one-time warning | Below 0.16.0 (Paseo refuses to load the plugin)    |
+| Component  | Verified                                                       | Accepted                                                           | Rejected                                           |
+| ---------- | -------------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------- |
+| Grok Build | 1.0.60 – 1.0.97 (live tests pass on 1.0.60, 1.0.85 and 1.0.97) | Newer releases and pre-releases, with a one-time warning           | Below 1.0.60; 1.0.50 and 1.0.55 fail the live test |
+| Paseo host | 0.19.x (locked helpers 0.19.1), 0.17.1 and 0.16.2              | Anything matching `>=0.16.0`; above 0.19.x with a one-time warning | Below 0.16.0 (Paseo refuses to load the plugin)    |
 
 `src/versions.ts` holds the policy (`GROK_MIN_VERSION`, `GROK_TESTED_VERSION`, `PASEO_MIN_VERSION`, `PASEO_TESTED_VERSION`). Grok Build ships every release as a patch release, so only releases up to `GROK_TESTED_VERSION` exactly count as verified; for Paseo the whole tested minor line does. `paseo-plugin.json` holds the requirement Paseo enforces itself, and `tests/versions.test.ts` checks that it and the pinned `@getpaseo/*` packages match the constants.
+
+The live tests run the released Paseo server at the locked helper version. Run against the 0.17.1 and 0.16.2 servers with the 0.19.1 helpers, they pass too.
+
+Two changes in Paseo 0.19 needed bridge changes:
+- Paseo's ACP helpers no longer attach metadata to an agent's own `session/new`, which the bridge used to tell it apart from a catalog request. The provider now adds that metadata itself (`SESSION_OPEN_META`); without it, a session created in Paseo got a local catalog session and every prompt failed.
+- Paseo keeps chat history itself and serves a timeline read without starting the agent's provider session. Discovery now loads a stored agent by listing its commands, which starts the session on every supported host.
 
 The bridge rejects an unsupported Grok release twice: the provider status reports it (`grok --version`), and the ACP `initialize` answer is turned into an error naming the requirement, in case the configured binary and a running leader differ.
 
@@ -23,8 +29,9 @@ The test asserts, in order:
 3. A message sent through Paseo runs in the same Grok session, and the terminal receives the reply.
 4. Paseo's model list contains Grok's models; picking one in Paseo changes the terminal's session, and a model picked in the terminal shows in Paseo.
 5. Stopping in Paseo cancels a turn the terminal started (`stopReason: cancelled`).
-6. Paseo's catalog requests did not create extra Grok sessions.
-7. After Paseo disconnects and stops, the terminal can still prompt in the session.
+6. After Paseo closes the agent, discovery loads it again and a terminal turn shows as running.
+7. Paseo's catalog requests did not create extra Grok sessions.
+8. After Paseo disconnects and stops, the terminal can still prompt in the session.
 
 `tests/grok-commands-live.test.ts` uses the same setup (`tests/fixtures/live.ts`) and sends slash commands through Paseo's client API, asserting:
 1. Paseo's command list for the agent contains Grok's advertised commands and the bridge's.

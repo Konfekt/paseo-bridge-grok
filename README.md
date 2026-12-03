@@ -17,8 +17,8 @@ Grok Build can run one shared background process per Grok home, the _leader_ (`$
 
 ## Requirements
 
-- **Paseo 0.16.0 or newer** on the machine that runs Grok Build. Verified: 0.16.0, 0.16.2 and 0.17.0. Newer releases are accepted tentatively and log a one-time warning (`Paseo host ... is newer than the tested range ...; continuing tentatively`).
-- **Grok Build 1.0.60 or newer.** Verified: 1.0.60 through 1.0.92. Newer releases are accepted tentatively with a one-time warning; older releases are rejected with a clear message (1.0.55 and earlier lack what discovery needs).
+- **Paseo 0.16.0 or newer** on the machine that runs Grok Build. Verified: 0.16.2, 0.17.1 and 0.19.1. Newer releases are accepted tentatively and log a one-time warning (`Paseo host ... is newer than the tested range ...; continuing tentatively`).
+- **Grok Build 1.0.60 or newer.** Verified: 1.0.60 through 1.0.97. Newer releases are accepted tentatively with a one-time warning; older releases are rejected with a clear message (1.0.55 and earlier lack what discovery needs).
 - Node.js 22 or newer and pnpm, which Paseo uses to build the plugin.
 - Linux. macOS should work the same way but has not been tested; Windows has not been tested.
 

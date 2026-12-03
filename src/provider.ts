@@ -15,7 +15,7 @@ import {
   terminalOnlyText,
 } from "./commands.js";
 import { AGENT_ID_ENV, PROVIDER_ID } from "./ids.js";
-import type { BridgeSignal } from "./interceptor.js";
+import { type BridgeSignal, SESSION_OPEN_META } from "./interceptor.js";
 import { agentLaunch, DEFAULT_COMMAND, type GrokCli, grokCli, grokStatus } from "./launch.js";
 import { enrichCatalog, type ModelState } from "./models.js";
 import { type GrokStream, spawnGrokStream } from "./stream.js";
@@ -384,7 +384,12 @@ export function createGrokProvider(options: GrokProviderOptions = {}): ProviderR
         id: PROVIDER_ID,
         label: PROVIDER_LABEL,
         acpOptions: { startupTimeoutMs: 30_000 },
-        transformers: [{ discover: (catalog) => enrichCatalog(catalog, modelState) }],
+        transformers: [
+          {
+            sessionOpen: () => ({ metadata: SESSION_OPEN_META }),
+            discover: (catalog) => enrichCatalog(catalog, modelState),
+          },
+        ],
         async connector() {
           let stream: GrokStream | undefined;
           stream = await spawnGrokStream(

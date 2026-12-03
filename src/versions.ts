@@ -2,11 +2,11 @@
 export const GROK_MIN_VERSION = "1.0.60";
 /** Newest verified Grok Build release. Grok Build ships every release as a patch, so only
  * releases up to this exact version count as verified. */
-export const GROK_TESTED_VERSION = "1.0.92";
+export const GROK_TESTED_VERSION = "1.0.97";
 /** Oldest Paseo host the manifest admits (`paseo-plugin.json`). */
 export const PASEO_MIN_VERSION = "0.16.0";
 /** Newest verified Paseo host; patch releases of this minor line count as verified too. */
-export const PASEO_TESTED_VERSION = "0.16.2";
+export const PASEO_TESTED_VERSION = "0.19.1";
 
 /**
  * `verified`: within the tested range. `tentative`: newer than the tested range, or a
@@ -64,7 +64,7 @@ export function paseoSupport(version: string): Support {
   return support(version, PASEO_MIN_VERSION, [major, minor, Number.MAX_SAFE_INTEGER]);
 }
 
-/** Extract the release from `grok --version` output, e.g. `grok 1.0.92 (b06756fd6256)`. */
+/** Extract the release from `grok --version` output, e.g. `grok 1.0.97 (945b2101f8a1) [stable]`. */
 export function parseGrokVersionOutput(output: string): string | null {
   const match = /(?:^|\s)v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)(?=\s|$|\))/m.exec(output.trim());
   return match?.[1] ?? null;
