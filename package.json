@@ -1,6 +1,6 @@
 {
   "name": "paseo-bridge-grok",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Share terminal Grok Build sessions with unmodified Paseo through Grok's leader",
   "license": "MIT",
   "repository": {

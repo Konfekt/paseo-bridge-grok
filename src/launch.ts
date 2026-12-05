@@ -1,5 +1,6 @@
 import { execFile, spawn } from "node:child_process";
 import type { ProviderLaunch } from "@getpaseo/plugin/server/provider";
+import { withLoginShellEnv } from "./login-shell-env.js";
 import {
   grokSupport,
   grokVersionRequirement,
@@ -37,6 +38,15 @@ export function agentLaunch(launch?: ProviderLaunch): GrokLaunch {
   const configured = launch?.args ?? [];
   const args = configured.includes("agent") ? [...configured] : [...configured, ...AGENT_ARGS];
   return { command, args, env: launch?.env ? { ...launch.env } : inheritedEnv() };
+}
+
+/** {@link agentLaunch} with the login shell's variables the Paseo daemon's environment lacks. */
+export async function shellAgentLaunch(
+  launch?: ProviderLaunch,
+  warn?: (message: string) => void,
+): Promise<GrokLaunch> {
+  const resolved = agentLaunch(launch);
+  return { ...resolved, env: await withLoginShellEnv(resolved.env, warn) };
 }
 
 /** Runs a Grok CLI subcommand, such as `usage <session>`, and resolves with its output. */

@@ -55,7 +55,7 @@ Grok Build can run one shared background process per Grok home, the _leader_ (`$
    shared_daemon = true
    ```
 
-   Grok applies `shared_daemon` with caveats: it only affects windows whose model turns go to Grok's hosted backend (signed in with a Grok account), not windows on `XAI_API_KEY` or a custom model; `[cli] use_leader = false` overrides it, and `--no-leader` keeps one window out. A window shares the leader's daemon only when started with the same model route, starting model, `GROK_CONFIG_PATH` file and environment as the leader, and otherwise silently runs its own. The leader may be started by the bridge, with the Paseo daemon's environment, so start the Paseo daemon from the same shell environment as your terminals, or start a terminal before Paseo opens the session.
+   Grok applies `shared_daemon` with caveats: it only affects windows whose model turns go to Grok's hosted backend (signed in with a Grok account), not windows on `XAI_API_KEY` or a custom model; `[cli] use_leader = false` overrides it, and `--no-leader` keeps one window out. A window shares the leader's daemon only when started with the same model route, starting model, `GROK_CONFIG_PATH` file and environment as the leader, and otherwise silently runs its own. The leader may be started by the bridge, with the Paseo daemon's environment and the login shell's variables it lacks (see [API keys and MCP servers](#api-keys-and-mcp-servers)), so start the Paseo daemon from the same shell environment as your terminals, or start a terminal before Paseo opens the session.
 
    A window that does not run on the leader still works on its own and its sessions are still imported. Paseo follows its turns from Grok's session log, but messages from Paseo run in a copy of the session that the window does not see; see [Troubleshooting](#troubleshooting).
 
@@ -131,6 +131,10 @@ Paseo starts Grok with its own environment. If Grok is not on the daemon's `PATH
 ```
 
 Global Grok options can follow the binary, for example `["grok", "--leader-socket", "/path/leader.sock"]`; the bridge appends `agent --leader stdio`. A command that already contains `agent` is used unchanged.
+
+### API keys and MCP servers
+
+Grok's MCP servers run in the leader and get its environment. When a session is opened in Paseo, for example on Android, before any terminal started the leader, the bridge starts it, and a Paseo daemon started as a service, at login or by another program lacks what terminals get from the shell's startup files, such as `CONTEXT7_API_KEY` or `PATH` entries for `npx`. The bridge therefore runs the login shell (`$SHELL -i -l -c`) once, as editors do, and starts Grok with the variables it sets that Paseo's provider environment lacks, appending its missing `PATH` entries. Paseo's values, including the provider `env` above, win. Put keys where a login shell reads them, such as `~/.zshrc` or `~/.profile`; variables set only in a terminal emulator's configuration are not seen. The shell's environment is read once per plugin start, so run `paseo daemon restart` after changing it, and `grok leader kill` so a leader started without it exits. If the shell fails or takes more than 10 seconds, Grok starts with Paseo's environment and the plugin log says why. Set `PASEO_BRIDGE_GROK_SHELL_ENV=0` in the provider `env` to skip it. Paseo itself still looks up the `grok` executable on the daemon's `PATH`, so a Grok outside it needs the `command` override above.
 
 Grok, its home and the Paseo daemon must be on the same machine. For a remote machine, install Paseo and this plugin there and add that daemon as a host in the Paseo app.
 
