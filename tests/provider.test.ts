@@ -142,13 +142,13 @@ function commandStream(advertised = [{ name: "session-info", description: "Show 
   return { stream, requests };
 }
 
-const prompt = (text: string, id = "c1") =>
+const prompt = (text: string, delivery: "auto" | "steer" = "auto", id = "c1") =>
   ({
     type: "session.prompt",
     sessionId: "b1",
     prompt: {
       clientMessageId: id,
-      delivery: "auto",
+      delivery,
       input: { type: "message", content: [{ type: "text", text }] },
     },
   }) as unknown as ProviderInput;
@@ -156,9 +156,11 @@ const sentText = (input: ProviderInput | undefined) =>
   (input as unknown as { prompt: { input: { content: { text: string }[] } } }).prompt.input
     .content[0]?.text;
 
-test("Paseo is offered the bridge's commands next to Grok's", async () => {
-  const { events, fake, open } = setup();
+test("Paseo is offered steering and the bridge's commands next to Grok's", async () => {
+  const { connection, events, fake, open } = setup();
+  expect(connection.capabilities).toEqual(["session.load", "prompt.steer"]);
   await open();
+  expect(events[0]).toMatchObject({ type: "session.opened", capabilities: ["prompt.steer"] });
   const names = (event: ProviderEvent | undefined) =>
     (event as { commands: { name: string }[] }).commands.map((command) => command.name);
   // Grok sent no commands before the session was ready: the bridge's are listed meanwhile.
@@ -236,6 +238,52 @@ test("/btw is answered beside the conversation as its own turn", async () => {
   expect(events.at(-2)).toMatchObject({ item: { text: expect.stringContaining("aside") } });
   expect(requests).toEqual([["_x.ai/btw", { sessionId: "n1", question: "why?" }]]);
   expect(fake.sent).toHaveLength(1);
+});
+
+test("/btw during a running turn answers beside it and does not cancel it", async () => {
+  const { stream, requests } = commandStream();
+  const { connection, events, fake, open, signal } = setup(new Set([stream]));
+  await open();
+  signal({ type: "turn.started", nativeSessionId: "n1", turnId: "t" });
+  const before = events.length;
+  await connection.send(prompt("/btw why?", "steer"));
+  await expect
+    .poll(() => events.slice(before).map((event) => event.type))
+    .toEqual(["timeline.item", "session.prompt_result", "timeline.item"]);
+  expect(events[before + 1]).toMatchObject({ result: { type: "steer", turnId: "t" } });
+  expect(events.at(-1)).toMatchObject({ item: { text: expect.stringContaining("aside") } });
+  expect(requests).toEqual([["_x.ai/btw", { sessionId: "n1", question: "why?" }]]);
+  expect(fake.sent).toHaveLength(1);
+  expect(
+    events.filter(
+      (event) => event.type === "session.turn" && "turnId" in event && event.turnId === "t",
+    ),
+  ).toEqual([{ type: "session.turn", sessionId: "b1", turnId: "t", state: "started" }]);
+
+  await connection.send(prompt("/help", "steer", "c-help"));
+  expect(events.at(-2)).toMatchObject({ result: { type: "steer", turnId: "t" } });
+  expect(events.at(-1)).toMatchObject({
+    item: { text: expect.stringContaining("Bridge commands") },
+  });
+  expect(
+    events.some(
+      (event) =>
+        event.type === "session.turn" &&
+        "turnId" in event &&
+        event.turnId === "t" &&
+        event.state !== "started",
+    ),
+  ).toBe(false);
+
+  // A command that changes the session cannot run beside the turn; Paseo then replaces it.
+  await connection.send(prompt("/model b", "steer", "c2"));
+  expect(events.at(-1)).toMatchObject({ clientMessageId: "c2", result: { type: "failed" } });
+  expect(fake.sent).toHaveLength(1);
+  expect(
+    events.filter(
+      (event) => event.type === "session.turn" && "turnId" in event && event.turnId === "t",
+    ),
+  ).toEqual([{ type: "session.turn", sessionId: "b1", turnId: "t", state: "started" }]);
 });
 
 test("a new terminal turn ends the previous one whose end is still pending", async () => {

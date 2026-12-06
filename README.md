@@ -149,7 +149,7 @@ Grok's own commands always take precedence: a command Grok starts offering to Pa
 
 Limits of the bridge commands:
 - Terminal commands such as `/rename`, `/plan`, `/fork`, `/new`, `/usage`, `/export`, `/recap`, `/resume` and `/copy` are not implemented in Paseo; run them in the terminal window of the session.
-- While a turn runs, Paseo interrupts it before sending, `/btw` and `/help` included.
+- While a turn runs, `/btw`, `/help` and `/bridge` are answered beside it and leave the turn running. Other messages interrupt the turn first, as Paseo does for its own running turns.
 
 ## Troubleshooting
 
@@ -166,7 +166,7 @@ Limits of the bridge commands:
 ## Limits
 
 - Paseo lists sessions, not running windows. A terminal turn that is already running when Paseo attaches shows as running; one that ran while Paseo was not attached appears in the history.
-- Sending a message in Paseo while a terminal turn runs may cancel that turn first, as Paseo does for its own running turns. Wait for the turn to finish, or send from the terminal.
+- Sending a message in Paseo while a terminal turn runs may cancel that turn first, as Paseo does for its own running turns. `/btw`, `/help` and `/bridge` do not. Wait for the turn to finish, or send from the terminal.
 - Paseo's MCP servers are not attached to terminal sessions; the session keeps the terminal's tools.
 - Tool permission requests are answered by the client that sent the prompt; answering a terminal's pending request from Paseo has not been verified.
 - Each attached agent keeps one `grok agent` client process (about 70 MB) while Paseo has it open.

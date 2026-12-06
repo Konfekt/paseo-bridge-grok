@@ -73,6 +73,17 @@ test.skipIf(!grok)(
 
       await expect.poll(() => live.activeTurn(agentId), { timeout: 15_000 }).toBeNull();
 
+      // A side question while the terminal's turn runs leaves that turn running.
+      const slow = terminal.call("session/prompt", {
+        sessionId,
+        prompt: [{ type: "text", text: "slow terminal work" }],
+      });
+      await expect.poll(() => live.activeTurn(agentId), { timeout: 15_000 }).toMatch(/^grok-turn:/);
+      await client.sendMessage(agentId, "/btw are you busy?", { activeTurnBehavior: "steer" });
+      expect((await slow)["stopReason"]).toBe("end_turn");
+      await expect.poll(timeline, { timeout: 60_000 }).toContain("are you busy?");
+      await expect.poll(() => live.activeTurn(agentId), { timeout: 15_000 }).toBeNull();
+
       // Grok's own /session-info runs natively, without a model call.
       calls = modelCalls();
       await send("/session-info");

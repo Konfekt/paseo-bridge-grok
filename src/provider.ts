@@ -28,6 +28,9 @@ interface GrokProviderOptions {
 type Listener = (event: ProviderEvent) => void;
 type PromptInput = Extract<ProviderInput, { type: "session.prompt" }>;
 
+/** Bridge commands that leave the conversation alone and may run beside a turn. */
+const ASIDE_COMMANDS = new Set(["btw", "help", "bridge"]);
+
 /** The typed text of a prompt, when it is text only. */
 function promptText(input: PromptInput): string | null {
   const prompt = input.prompt.input;
@@ -82,9 +85,14 @@ export function wrapConnection(
   const turnByBoundary = new Map<string, string>();
   const timers = new Set<NodeJS.Timeout>();
   const commandsSeen = new Set<string>();
+  const activeTurn = new Map<string, string>();
   let closed = false;
   const emit = (event: ProviderEvent) => {
     if (closed) return;
+    if (event.type === "session.turn") {
+      if (event.state === "started") activeTurn.set(event.sessionId, event.turnId);
+      else if (activeTurn.get(event.sessionId) === event.turnId) activeTurn.delete(event.sessionId);
+    }
     for (const listener of listeners) listener(event);
   };
   const streamFor = (sessionId: string): GrokStream | undefined => {
@@ -108,7 +116,12 @@ export function wrapConnection(
       })),
     ];
   };
-  /** Run a slash command the bridge handles itself, and report whether it did. */
+  /**
+   * Run a slash command the bridge handles itself, and report whether it did. A command
+   * typed while a turn runs is answered beside that turn when it leaves the conversation
+   * alone (`/btw`, `/help`, `/bridge`, and rejected terminal commands); otherwise Paseo
+   * replaces the turn as usual.
+   */
   const handlePrompt = async (input: PromptInput): Promise<boolean> => {
     const text = promptText(input);
     const command = text === null ? null : parseSlashCommand(text);
@@ -122,17 +135,34 @@ export function wrapConnection(
     }
     const { sessionId } = input;
     const clientMessageId = input.prompt.clientMessageId;
+    const steer = input.prompt.delivery === "steer";
+    const aside =
+      route.kind === "terminal" ||
+      (route.kind === "bridge" && ASIDE_COMMANDS.has(route.command.name));
+    const running = activeTurn.get(sessionId);
+    if (steer && (!aside || !running)) {
+      emit({
+        type: "session.prompt_result",
+        sessionId,
+        clientMessageId,
+        result: {
+          type: "failed",
+          error: { message: `/${command.name} cannot run beside the current turn` },
+        },
+      });
+      return true;
+    }
     emit({
       type: "timeline.item",
       sessionId,
       item: { type: "user_message", id: clientMessageId, text: text ?? "", clientMessageId },
     });
-    const turnId = `grok-command:${clientMessageId}`;
+    const turnId = steer && running ? running : `grok-command:${clientMessageId}`;
     emit({
       type: "session.prompt_result",
       sessionId,
       clientMessageId,
-      result: { type: "turn", turnId },
+      result: { type: steer ? "steer" : "turn", turnId },
     });
     const reply = (message: string) =>
       emit({
@@ -144,15 +174,15 @@ export function wrapConnection(
           text: message,
         },
       });
-    emit({ type: "session.turn", sessionId, turnId, state: "started" });
+    if (!steer) emit({ type: "session.turn", sessionId, turnId, state: "started" });
     if (route.kind === "terminal") {
       reply(terminalOnlyText(route.name));
-      emit({ type: "session.turn", sessionId, turnId, state: "completed" });
+      if (!steer) emit({ type: "session.turn", sessionId, turnId, state: "completed" });
       return true;
     }
     void new CommandRunner(stream).run(route.command, route.args).then((outcome) => {
       reply(outcome.text);
-      emit({ type: "session.turn", sessionId, turnId, state: "completed" });
+      if (!steer) emit({ type: "session.turn", sessionId, turnId, state: "completed" });
     });
     return true;
   };
@@ -211,6 +241,7 @@ export function wrapConnection(
   });
   const forget = (sessionId: string) => {
     ready.delete(sessionId);
+    activeTurn.delete(sessionId);
     commandsSeen.delete(sessionId);
     turnByBoundary.delete(sessionId);
     agentByBoundary.delete(sessionId);
@@ -221,6 +252,8 @@ export function wrapConnection(
     if (event.type === "session.opened") {
       const native = nativeSessionId(event.persistence);
       if (native) boundaryByNative.set(native, event.sessionId);
+      if (!event.capabilities.includes("prompt.steer"))
+        event = { ...event, capabilities: [...event.capabilities, "prompt.steer"] };
     }
     if (event.type === "session.commands") {
       commandsSeen.add(event.sessionId);
@@ -258,7 +291,9 @@ export function wrapConnection(
   });
   return {
     version: inner.version,
-    capabilities: inner.capabilities,
+    capabilities: inner.capabilities.includes("prompt.steer")
+      ? inner.capabilities
+      : [...inner.capabilities, "prompt.steer"],
     async send(input) {
       if (input.type === "session.prompt" && (await handlePrompt(input))) return;
       if (input.type === "session.open") {
