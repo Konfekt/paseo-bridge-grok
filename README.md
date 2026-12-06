@@ -55,7 +55,7 @@ Grok Build can run one shared background process per Grok home, the _leader_ (`$
    shared_daemon = true
    ```
 
-   Grok applies `shared_daemon` with caveats: it only affects windows whose model turns go to Grok's hosted backend (signed in with a Grok account), not windows on `XAI_API_KEY` or a custom model; `[cli] use_leader = false` overrides it, and `--no-leader` keeps one window out. A window shares the leader's daemon only when started with the same model route, starting model, `GROK_CONFIG_PATH` file and environment as the leader, and otherwise silently runs its own. The leader may be started by the bridge, with the Paseo daemon's environment and the login shell's variables it lacks (see [API keys and MCP servers](#api-keys-and-mcp-servers)), so start the Paseo daemon from the same shell environment as your terminals, or start a terminal before Paseo opens the session.
+   Grok applies `shared_daemon` only to windows signed in with a Grok account, not those on `XAI_API_KEY` or a custom model. `[cli] use_leader = false` overrides it, and `--no-leader` keeps one window out. A window joins the leader only with the same model route, starting model, `GROK_CONFIG_PATH` and environment; otherwise it silently runs on its own. Start the Paseo daemon from the same environment as your terminals, or start a terminal before Paseo opens the session.
 
    A window that does not run on the leader still works on its own and its sessions are still imported. Paseo follows its turns from Grok's session log, but messages from Paseo run in a copy of the session that the window does not see; see [Troubleshooting](#troubleshooting).
 
@@ -109,7 +109,7 @@ Discovery imports sessions active in the last 24 hours; older ones are not impor
 
 ### Another Grok home or binary
 
-Paseo starts Grok with its own environment. If Grok is not on the daemon's `PATH`, or the terminal uses another `GROK_HOME`, add a provider override to `$PASEO_HOME/config.json` and run `paseo daemon reload`:
+If Grok is not on the daemon's `PATH`, or the terminal uses another `GROK_HOME`, set the provider `command` and `env` in `$PASEO_HOME/config.json` and run `paseo daemon reload`:
 
 ```json
 {
@@ -124,7 +124,7 @@ Paseo starts Grok with its own environment. If Grok is not on the daemon's `PATH
 }
 ```
 
-Global Grok options can follow the binary, for example `["grok", "--leader-socket", "/path/leader.sock"]`; the bridge appends `agent --leader stdio`. A command that already contains `agent` is used unchanged.
+Global options can follow the binary, for example `["grok", "--leader-socket", "/path/leader.sock"]`; the bridge appends `agent --leader stdio` unless the command already contains `agent`.
 
 ### API keys and MCP servers
 
