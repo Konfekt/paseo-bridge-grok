@@ -31,17 +31,6 @@ export interface GrokStream extends AcpStream {
 export const BRIDGE_REQUEST_PREFIX = "paseo-bridge-grok:";
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
 
-export class GrokRequestError extends Error {
-  constructor(
-    message: string,
-    readonly code?: number,
-    readonly data?: unknown,
-  ) {
-    super(message);
-    this.name = "GrokRequestError";
-  }
-}
-
 function errorText(error: unknown): string {
   const record = (error ?? {}) as { message?: unknown; data?: unknown };
   const message = typeof record.message === "string" ? record.message : "Grok Build request failed";
@@ -131,10 +120,8 @@ export async function spawnGrokStream(
       if (!pending) return;
       pendingRequests.delete(id);
       clearTimeout(pending.timer);
-      if (rpc["error"]) {
-        const error = rpc["error"] as { code?: number; data?: unknown };
-        pending.reject(new GrokRequestError(errorText(rpc["error"]), error.code, error.data));
-      } else pending.resolve(rpc["result"]);
+      if (rpc["error"]) pending.reject(new Error(errorText(rpc["error"])));
+      else pending.resolve(rpc["result"]);
       return;
     }
     if (typeof rpc["method"] === "string" && !("id" in rpc)) {
