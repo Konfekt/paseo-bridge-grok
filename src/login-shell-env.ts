@@ -4,10 +4,11 @@ import { userInfo } from "node:os";
 import { basename, delimiter, isAbsolute } from "node:path";
 
 /**
- * A Paseo daemon started as a service, at login or by another program lacks what a terminal
- * gets from the shell's startup files, such as API keys that MCP servers read and PATH entries
- * for `npx` or `grok`. The login shell's environment is read once, as editors do, and adds what
- * the launch environment lacks.
+ * Opt-in fallback for a Paseo daemon started as a service, at login or by another program,
+ * which lacks what a terminal gets from the shell's startup files, such as API keys that MCP
+ * servers read and PATH entries for `npx` or `grok`. When `PASEO_BRIDGE_GROK_SHELL_ENV=1`,
+ * the login shell's environment is read once, as editors do, and adds what the launch
+ * environment lacks. Prefer giving the daemon those variables itself.
  */
 const TIMEOUT_MS = 10_000;
 const IGNORED = new Set([
@@ -60,16 +61,17 @@ function readShellEnv(shell: string, env: Record<string, string>): Promise<Recor
 let cached: Promise<Record<string, string> | Error> | undefined;
 
 /**
- * `env` plus the variables the user's login shell sets that it lacks, with the shell's missing
- * PATH entries appended. The launch environment's values win, so provider `env` settings still
- * apply. The shell runs once per plugin process. Returns `env` unchanged on Windows, with
- * `PASEO_BRIDGE_GROK_SHELL_ENV=0`, or when the shell fails, after reporting why through `warn`.
+ * `env` plus, when `PASEO_BRIDGE_GROK_SHELL_ENV=1`, the variables the user's login shell sets
+ * that it lacks, with the shell's missing PATH entries appended. The launch environment's
+ * values win, so provider `env` settings still apply. The shell runs once per plugin process.
+ * Returns `env` unchanged unless that switch is set, on Windows, or when the shell fails,
+ * after reporting why through `warn`.
  */
 export async function withLoginShellEnv(
   env: Record<string, string>,
   warn: (message: string) => void = () => undefined,
 ): Promise<Record<string, string>> {
-  if (process.platform === "win32" || env["PASEO_BRIDGE_GROK_SHELL_ENV"] === "0") return env;
+  if (process.platform === "win32" || env["PASEO_BRIDGE_GROK_SHELL_ENV"] !== "1") return env;
   const shell = loginShell(env);
   if (!shell) return env;
   const isFirst = !cached;

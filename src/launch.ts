@@ -40,7 +40,7 @@ export function agentLaunch(launch?: ProviderLaunch): GrokLaunch {
   return { command, args, env: launch?.env ? { ...launch.env } : inheritedEnv() };
 }
 
-/** {@link agentLaunch} with the login shell's variables the Paseo daemon's environment lacks. */
+/** {@link agentLaunch}, plus the login shell's missing variables when `PASEO_BRIDGE_GROK_SHELL_ENV=1`. */
 export async function shellAgentLaunch(
   launch?: ProviderLaunch,
   warn?: (message: string) => void,
