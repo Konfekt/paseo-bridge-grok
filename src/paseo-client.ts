@@ -22,10 +22,7 @@ const MAX_DIRECTORY_PAGES = 100;
 const MAX_DISCOVERED_SESSIONS = 200;
 const CONNECTION_TIMEOUT_MS = 10_000;
 
-export type HostClient = ReturnType<typeof createHostClient>;
-
-export interface PaseoHostConnection {
-  client: HostClient;
+interface PaseoHostConnection {
   discovery: DiscoveryClient;
   /** Show Grok's session title on the agent and on the workspace the bridge created for it. */
   setTitle(agentId: string, title: string): Promise<void>;
@@ -69,7 +66,6 @@ export async function connectPaseoHost(
     signal?.throwIfAborted();
     warnTentativePaseo(client.getLastServerInfoMessage()?.version);
     return {
-      client,
       close,
       async setTitle(agentId, title) {
         const text = sessionWorkspaceTitle({ title });
