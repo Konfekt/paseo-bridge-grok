@@ -70,8 +70,6 @@ export class CommandRunner {
         return reply(helpText(this.stream.interceptor.advertisedCommands, this.terminalCommands));
       case "model":
         return reply(await this.model(args));
-      case "effort":
-        return reply(await this.effort(args));
       case "btw":
         return this.btw(args);
       case "bridge":
@@ -132,16 +130,6 @@ export class CommandRunner {
       return `Unknown reasoning effort "${level}". Available: ${values.join(", ")}.`;
     await this.setOption("reasoning_effort", level);
     return `Reasoning effort set to ${level}.`;
-  }
-
-  private async effort(args: string): Promise<string> {
-    const options = this.stream.interceptor.configOptions;
-    if (!args) {
-      const effort = configOption(options, "reasoning_effort");
-      if (!effort) return "This model has no reasoning effort setting.";
-      return `Reasoning effort: ${String(effort["currentValue"])}. Set it with \`/effort <level>\`.`;
-    }
-    return this.applyEffort(options, args.trim().toLowerCase());
   }
 
   private async btw(args: string): Promise<CommandOutcome> {

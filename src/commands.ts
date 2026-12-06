@@ -43,12 +43,6 @@ export const BRIDGE_COMMANDS: readonly BridgeCommand[] = [
     argumentHint: "[model] [effort]",
   },
   {
-    name: "effort",
-    aliases: [],
-    description: "Show or set the reasoning effort of the current model",
-    argumentHint: "[level]",
-  },
-  {
     name: "bridge",
     aliases: [],
     description:

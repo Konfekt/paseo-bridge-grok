@@ -62,13 +62,13 @@ test("/model lists the models, and switches model and effort", async () => {
   expect((await run(fake.stream, "model", "c")).text).toContain('Unknown model "c"');
 });
 
-test("/effort shows and validates the level", async () => {
-  const fake = fakeStream();
-  expect((await run(fake.stream, "effort")).text).toContain("Reasoning effort: high");
-  expect((await run(fake.stream, "effort", "max")).text).toContain(
+test("/model rejects an effort the model does not offer", async () => {
+  const fake = fakeStream({
+    "session/set_config_option": () => ({ configOptions: fake.interceptor.configOptions }),
+  });
+  expect((await run(fake.stream, "model", "B max")).text).toContain(
     'Unknown reasoning effort "max"',
   );
-  expect(fake.requests).toEqual([]);
 });
 
 test("/btw quotes the question and marks the answer as a side answer", async () => {
