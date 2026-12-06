@@ -37,16 +37,12 @@ The test asserts, in order:
 1. Paseo's command list for the agent contains Grok's advertised commands and the bridge's.
 2. `/help` and a terminal-only command (`/theme`) are answered in Paseo without a model call.
 3. `/model` lists the models; `/model Local B` (a display name) switches the shared session: the terminal receives the config update and Paseo shows the model.
-4. `/rename` reaches the terminal (`session_info_update`) and the Paseo agent title.
-5. `/btw` sends the earlier conversation as context, and a later terminal prompt does not carry the side question in its history.
-6. `/btw` sent with steering while a terminal turn runs is answered without cancelling that turn (`stopReason: end_turn`).
-7. `/recap` shows Grok's recap; `/status` runs Grok's `/session-info` without a model call.
-8. `/plan <task>` puts the session in plan mode (`current_mode_update` in the terminal) and runs the task; `/plan off` returns to the default mode.
-9. `/fork` and `/new <prompt>` create Grok sessions that discovery imports as new agents, the fork under its Grok title, the new one with its prompt and reply.
+4. `/btw` sends the earlier conversation as context, and a later terminal prompt does not carry the side question in its history.
+5. `/status` runs Grok's `/session-info` without a model call.
 
 `tests/grok-paseo-created-live.test.ts` starts the session from Paseo instead, as the app's new-agent button does, and asserts:
 1. Paseo creates a Grok session on the leader and runs a message in it.
-2. `/status` shows the session ID, `/usage` Grok's persisted token totals, and `/export` writes the transcript file.
+2. `/status` shows the session ID.
 3. Grok lists the session, and the terminal joins it with `session/load` and sees its history (what `grok --leader -r <ID>` does).
 4. A terminal turn on that session shows in Paseo as a running turn and its reply reaches the timeline.
 5. A later Paseo message reaches the terminal, with neither side closed.
@@ -70,7 +66,7 @@ Run with a real `grok --leader` TUI in tmux, the same fake-model Grok home and s
 - After `paseo daemon stop`, the TUI keeps working in the session.
 - Under 0.17.0 the plugin logs the tentative-host warning and works the same.
 - With `[features] shared_daemon = true` and a plain `grok` TUI (0.17.1 daemon), later prompts with reasoning and replies appear in `paseo logs`, and `/bridge` lists the setting, the session log with its followed entries and the TUI window.
-- Slash commands through `paseo send` (0.16.2 and 0.17.0 daemons): `/help`, `/btw` (also with `--behavior steer` during a TUI turn, which keeps running), `/model`, `/rename` (the TUI shows the title), `/plan`, `/recap`, `/fork`, `/new` and a rejected `/theme`; the TUI shows model, title and mode changes.
+- Slash commands through `paseo send` (0.16.2 and 0.17.0 daemons): `/help`, `/btw`, `/model` and a rejected `/theme`; the TUI shows model changes.
 
 ## Unit tests
 
@@ -99,7 +95,7 @@ What tends to break, and how it shows:
 - **Leader flags or socket changes**: the provider fails to start; the plugin log shows Grok's stderr.
 - **`session/list` changes**: nothing is imported.
 - **Session log moved or reshaped** (`$GROK_HOME/sessions/<encoded cwd>/<session>/updates.jsonl`, entries keyed by `_meta.eventId` and `_meta.agentTimestampMs`): turns from a terminal without `--leader` stop appearing in Paseo after the import; leader turns are unaffected. A changed key format shows as duplicated messages.
-- **Extension methods renamed or reshaped** (`_x.ai/btw`, `_x.ai/recap` with its `session_recap` notification, `_x.ai/session/rename`, `_x.ai/session/fork`, `session/set_mode` IDs): that bridge command replies with Grok's error in Paseo (for example `/btw failed: Method not found`); everything else keeps working. If Grok starts advertising a command of the same name, Grok's version runs instead.
+- **Extension methods renamed or reshaped** (`_x.ai/btw`, the `reasoning_effort` and `model` config options): that bridge command replies with Grok's error in Paseo (for example `/btw failed: Method not found`); everything else keeps working. If Grok starts advertising a command of the same name, Grok's version runs instead.
 - **New terminal commands**: rejected clearly once they appear in Grok's installed command reference; otherwise they reach Grok as text. Add them to `TERMINAL_COMMANDS` in `src/commands.ts`.
 
 For a new **Paseo** release:

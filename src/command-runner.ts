@@ -1,26 +1,21 @@
-import { isAbsolute, resolve } from "node:path";
 import {
   type BridgeCommand,
   configOption,
   helpText,
   modelListText,
   resolveModelArgs,
-  usageText,
 } from "./commands.js";
 import { bridgeReport } from "./diagnostics.js";
 import { errorMessage } from "./errors.js";
-import type { GrokCli } from "./launch.js";
 import type { GrokStream } from "./stream.js";
 
-/** The outcome of a bridge command: text to show, or a prompt to run in the session. */
-export type CommandOutcome =
-  | { type: "reply"; text: string; error?: boolean }
-  | { type: "prompt"; text: string; notice: string };
+/** The outcome of a bridge command: text to show. */
+export interface CommandOutcome {
+  text: string;
+  error?: boolean;
+}
 
 const BTW_TIMEOUT_MS = 10 * 60_000;
-const RECAP_TIMEOUT_MS = 3 * 60_000;
-/** A prompt the bridge starts in a new session keeps its request open while it runs. */
-const NEW_SESSION_PROMPT_TIMEOUT_MS = 24 * 3_600_000;
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -46,7 +41,6 @@ export class CommandRunner {
   constructor(
     private readonly stream: GrokStream,
     private readonly terminalCommands: ReadonlySet<string>,
-    private readonly cli?: GrokCli,
   ) {}
 
   private get sessionId(): string {
@@ -60,7 +54,6 @@ export class CommandRunner {
       return await this.dispatch(command, args);
     } catch (error) {
       return {
-        type: "reply",
         text: `/${command.name} failed: ${errorMessage(error)}`,
         error: true,
       };
@@ -69,7 +62,6 @@ export class CommandRunner {
 
   private async dispatch(command: BridgeCommand, args: string): Promise<CommandOutcome> {
     const reply = (text: string, error = false): CommandOutcome => ({
-      type: "reply",
       text,
       ...(error ? { error } : {}),
     });
@@ -80,22 +72,8 @@ export class CommandRunner {
         return reply(await this.model(args));
       case "effort":
         return reply(await this.effort(args));
-      case "rename":
-        return this.rename(args);
       case "btw":
         return this.btw(args);
-      case "recap":
-        return reply(await this.recap());
-      case "plan":
-        return this.plan(args);
-      case "fork":
-        return reply(await this.fork(args));
-      case "new":
-        return this.newSession(args);
-      case "usage":
-        return this.usage(args);
-      case "export":
-        return this.exportTranscript(args);
       case "bridge":
         return reply(
           await bridgeReport({
@@ -166,21 +144,8 @@ export class CommandRunner {
     return this.applyEffort(options, args.trim().toLowerCase());
   }
 
-  private async rename(args: string): Promise<CommandOutcome> {
-    const title = args.replace(/\s+/g, " ").trim();
-    if (!title) return { type: "reply", text: "Usage: `/rename <title>`.", error: true };
-    if (title === "--auto")
-      return {
-        type: "reply",
-        text: "Grok resumes automatic titles only from its terminal (`/rename --auto`).",
-        error: true,
-      };
-    await this.stream.request("_x.ai/session/rename", { sessionId: this.sessionId, title });
-    return { type: "reply", text: `Renamed the session to "${title}".` };
-  }
-
   private async btw(args: string): Promise<CommandOutcome> {
-    if (!args) return { type: "reply", text: "Usage: `/btw <question>`.", error: true };
+    if (!args) return { text: "Usage: `/btw <question>`.", error: true };
     const result = unwrap(
       await this.stream.request(
         "_x.ai/btw",
@@ -190,125 +155,7 @@ export class CommandRunner {
     );
     const answer = typeof result["answer"] === "string" ? result["answer"].trim() : "";
     return {
-      type: "reply",
       text: `${quote(`btw: ${args}`)}\n\n${answer || "(Grok gave no answer)"}\n\n_Side answer: not added to the conversation._`,
     };
   }
-
-  private recap(): Promise<string> {
-    const sessionId = this.sessionId;
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        stop();
-        reject(new Error(`no recap within ${RECAP_TIMEOUT_MS / 1000} s`));
-      }, RECAP_TIMEOUT_MS);
-      timer.unref?.();
-      const stop = this.stream.onNotification((message) => {
-        const params = record(message["params"]);
-        if (params["sessionId"] !== sessionId) return;
-        const update = record(params["update"]);
-        if (update["sessionUpdate"] !== "session_recap" || update["auto"] === true) return;
-        clearTimeout(timer);
-        stop();
-        const summary = typeof update["summary"] === "string" ? update["summary"].trim() : "";
-        resolve(summary ? `**Recap:** ${summary}` : "Grok had nothing to recap.");
-      });
-      this.stream.request("_x.ai/recap", { sessionId }).catch((error: unknown) => {
-        clearTimeout(timer);
-        stop();
-        reject(error);
-      });
-    });
-  }
-
-  private async plan(args: string): Promise<CommandOutcome> {
-    const off = isPlanOff(args);
-    await this.stream.request("session/set_mode", {
-      sessionId: this.sessionId,
-      modeId: off ? "default" : "plan",
-    });
-    if (off) return { type: "reply", text: "Left plan mode." };
-    if (!args)
-      return {
-        type: "reply",
-        text: "Plan mode is on: Grok plans before it changes anything. Send the task next, or `/plan off` to leave.",
-      };
-    return { type: "prompt", text: args, notice: "Plan mode is on" };
-  }
-
-  private async fork(args: string): Promise<string> {
-    const cwd = this.stream.interceptor.cwd;
-    if (!cwd) throw new Error("the session's folder is unknown");
-    const result = unwrap(
-      await this.stream.request("_x.ai/session/fork", {
-        sourceSessionId: this.sessionId,
-        sourceCwd: cwd,
-        newCwd: cwd,
-      }),
-    );
-    const forked = typeof result["newSessionId"] === "string" ? result["newSessionId"] : null;
-    if (!forked) throw new Error("Grok returned no session");
-    const base = this.stream.interceptor.title;
-    const title = args.replace(/\s+/g, " ").trim() || (base ? `${base} (fork)` : "");
-    if (title) await this.stream.request("_x.ai/session/rename", { sessionId: forked, title });
-    return `Forked this session${title ? ` as "${title}"` : ""}. Paseo lists the fork as a new agent within a few seconds.`;
-  }
-
-  private async newSession(args: string): Promise<CommandOutcome> {
-    if (!args)
-      return {
-        type: "reply",
-        text: "Usage: `/new <first prompt>`. Grok lists a new session only once it has a message; Paseo's new-agent button starts an empty one.",
-        error: true,
-      };
-    const cwd = this.stream.interceptor.cwd;
-    if (!cwd) throw new Error("the session's folder is unknown");
-    const created = record(await this.stream.request("session/new", { cwd, mcpServers: [] }));
-    const sessionId = typeof created["sessionId"] === "string" ? created["sessionId"] : null;
-    if (!sessionId) throw new Error("Grok returned no session");
-    this.stream.hideSession(sessionId);
-    this.stream
-      .request(
-        "session/prompt",
-        { sessionId, prompt: [{ type: "text", text: args }] },
-        NEW_SESSION_PROMPT_TIMEOUT_MS,
-      )
-      .catch(() => undefined);
-    return {
-      type: "reply",
-      text: "Started a new Grok session with your prompt. Paseo lists it as a new agent within a few seconds; this agent stays on the current session.",
-    };
-  }
-
-  private requireCli(): GrokCli {
-    if (!this.cli) throw new Error("the Grok CLI is not available to the bridge");
-    return this.cli;
-  }
-
-  /** Grok's persisted token and cost totals (`grok usage <session> [turn]`). */
-  private async usage(args: string): Promise<CommandOutcome> {
-    const turn = args.trim();
-    if (turn && !/^\d+$/.test(turn))
-      return { type: "reply", text: "Usage: `/usage [turn number]`.", error: true };
-    const output = await this.requireCli()(["usage", this.sessionId, ...(turn ? [turn] : [])]);
-    return { type: "reply", text: usageText(output) };
-  }
-
-  /** The transcript as Markdown in a new file (`grok export <session> <file>`). */
-  private async exportTranscript(args: string): Promise<CommandOutcome> {
-    const cwd = this.stream.interceptor.cwd;
-    if (!cwd) throw new Error("the session's folder is unknown");
-    const name = args.trim() || `grok-session-${this.sessionId}.md`;
-    const file = isAbsolute(name) ? name : resolve(cwd, name);
-    const output = await this.requireCli()(["export", this.sessionId, file], cwd);
-    return {
-      type: "reply",
-      text: `Exported the transcript to \`${file}\`.${output ? `\n\n${output}` : ""}`,
-    };
-  }
-}
-
-/** Whether `/plan` arguments ask to leave plan mode rather than name a task. */
-export function isPlanOff(args: string): boolean {
-  return /^(off|exit|stop)$/i.test(args.trim());
 }

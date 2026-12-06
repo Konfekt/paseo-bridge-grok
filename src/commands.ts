@@ -27,8 +27,6 @@ export interface BridgeCommand {
   aliases: readonly string[];
   description: string;
   argumentHint?: string;
-  /** Answers without touching the conversation, so it may run beside a running turn. */
-  aside: boolean;
 }
 
 export const BRIDGE_COMMANDS: readonly BridgeCommand[] = [
@@ -37,83 +35,29 @@ export const BRIDGE_COMMANDS: readonly BridgeCommand[] = [
     aliases: [],
     description: "Ask a side question about this session; the answer stays out of the conversation",
     argumentHint: "<question>",
-    aside: true,
   },
   {
     name: "model",
     aliases: ["m"],
     description: "Show the models, or switch this session's model (and reasoning effort)",
     argumentHint: "[model] [effort]",
-    aside: false,
   },
   {
     name: "effort",
     aliases: [],
     description: "Show or set the reasoning effort of the current model",
     argumentHint: "[level]",
-    aside: false,
-  },
-  {
-    name: "rename",
-    aliases: ["title"],
-    description: "Rename this Grok session",
-    argumentHint: "<title>",
-    aside: true,
-  },
-  {
-    name: "recap",
-    aliases: [],
-    description: "Summarize this session in one sentence",
-    aside: true,
-  },
-  {
-    name: "plan",
-    aliases: [],
-    description: "Enter plan mode, optionally with a task; `/plan off` leaves it",
-    argumentHint: "[task | off]",
-    aside: false,
-  },
-  {
-    name: "fork",
-    aliases: [],
-    description: "Copy this session into a new Grok session, listed as a new agent",
-    argumentHint: "[title]",
-    aside: true,
-  },
-  {
-    name: "new",
-    aliases: ["clear"],
-    description:
-      "Start a new Grok session in this folder with a first prompt, listed as a new agent",
-    argumentHint: "<prompt>",
-    aside: true,
-  },
-  {
-    name: "usage",
-    aliases: ["cost"],
-    description: "Show this session's token and cost usage, in total or for one turn",
-    argumentHint: "[turn]",
-    aside: true,
-  },
-  {
-    name: "export",
-    aliases: [],
-    description: "Export this session's transcript as Markdown to a new file in its folder",
-    argumentHint: "[file]",
-    aside: true,
   },
   {
     name: "bridge",
     aliases: [],
     description:
-      "Show how the bridge reaches this session: Grok home, leader and daemon sockets, session log, open Grok windows",
-    aside: true,
+      "Show how the bridge reaches this session: Grok home, leader and daemon sockets, session log",
   },
   {
     name: "help",
     aliases: [],
     description: "List the commands available here",
-    aside: true,
   },
 ];
 
@@ -396,55 +340,4 @@ export function resolveModelArgs(
   return {
     error: `Unknown model "${args}". Available: ${models.map((entry) => entry.value).join(", ")}.`,
   };
-}
-
-interface UsageTotals {
-  inputTokens?: number;
-  outputTokens?: number;
-  cachedReadTokens?: number;
-  reasoningTokens?: number;
-  totalTokens?: number;
-  modelCalls?: number;
-  turnCount?: number;
-  turnNumber?: number;
-  primaryModelId?: string;
-}
-
-const count = (value: number | undefined) => (value ?? 0).toLocaleString("en-US");
-
-function usageLine(totals: UsageTotals): string {
-  const parts = [
-    `${count(totals.inputTokens)} input`,
-    `${count(totals.outputTokens)} output`,
-    `${count(totals.cachedReadTokens)} cached`,
-    `${count(totals.reasoningTokens)} reasoning`,
-  ];
-  const calls = totals.modelCalls ?? 0;
-  return `${count(totals.totalTokens)} tokens (${parts.join(", ")}), ${calls} model call${calls === 1 ? "" : "s"}${totals.primaryModelId ? `, ${totals.primaryModelId}` : ""}`;
-}
-
-/** `grok usage <session> [turn]` output as text; other output is shown as it is. */
-export function usageText(output: string): string {
-  let parsed: { session?: UsageTotals; turns?: UsageTotals[] } | undefined;
-  try {
-    parsed = JSON.parse(output) as typeof parsed;
-  } catch {
-    parsed = undefined;
-  }
-  if (!parsed || typeof parsed !== "object" || (!parsed.session && !Array.isArray(parsed.turns)))
-    return output
-      ? `\`\`\`\n${output}\n\`\`\``
-      : "Grok has recorded no usage for this session yet.";
-  const lines: string[] = [];
-  if (parsed.session)
-    lines.push(
-      `**Session:** ${usageLine(parsed.session)} over ${parsed.session.turnCount ?? 0} turn${parsed.session.turnCount === 1 ? "" : "s"}.`,
-    );
-  const turns = Array.isArray(parsed.turns) ? parsed.turns : [];
-  const shown = turns.slice(-10);
-  if (shown.length) {
-    lines.push("", turns.length > shown.length ? `**Last ${shown.length} turns**` : "**Turns**");
-    for (const turn of shown) lines.push(`- Turn ${turn.turnNumber ?? "?"}: ${usageLine(turn)}`);
-  }
-  return lines.join("\n");
 }

@@ -1,5 +1,3 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { expect, test } from "vitest";
 import { findGrok, startLive } from "./fixtures/live.js";
@@ -35,19 +33,11 @@ test.skipIf(!grok)(
       const agent = (await live.agents()).find((entry) => entry.id === agentId);
       expect(agent?.persistence?.sessionId ?? "").toContain(paseoSession);
 
-      // Commands a phone user needs: the ID for the terminal, usage, and a transcript file.
+      // The command a phone user needs: the ID for the terminal.
       await client.sendMessage(agentId, "/status");
-      await client.sendMessage(agentId, "/usage");
-      await client.sendMessage(agentId, "/export");
-      const exported = join(project, `grok-session-${paseoSession}.md`);
-      await expect
-        .poll(() => readFile(exported, "utf8").catch(() => ""), { timeout: 30_000 })
-        .toContain("hello from the paseo app");
       await expect.poll(() => live.activeTurn(agentId), { timeout: 15_000 }).toBeNull();
       const answers = await live.timeline(agentId);
       expect(answers).toContain(`**Session ID:** ${paseoSession}`);
-      expect(answers).toMatch(/\*\*Session:\*\* \d[\d,]* tokens \(/);
-      expect(answers).toContain("Exported the transcript to");
 
       // `grok --leader -r <session>`: the terminal joins the live session with its history.
       const beforeLoad = terminal.notifications.length;

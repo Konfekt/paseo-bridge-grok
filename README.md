@@ -149,13 +149,6 @@ Paseo's command menu lists Grok's own commands and the bridge's. Type `/help` in
 | `/btw <question>`                | Bridge     | Asks Grok a side question with the session as context. The answer shows in Paseo and stays out of the conversation.                                                                                   |
 | `/model [model] [effort]` (`/m`) | Bridge     | Lists the session's models, or switches model (ID or name) and optionally reasoning effort. The terminal follows.                                                                                     |
 | `/effort [level]`                | Bridge     | Shows or sets the reasoning effort of the current model.                                                                                                                                              |
-| `/rename <title>`                | Bridge     | Renames the Grok session; the terminal, the agent and its workspace take the title.                                                                                                                   |
-| `/recap`                         | Bridge     | Grok's one-sentence summary of the session.                                                                                                                                                           |
-| `/plan [task]`, `/plan off`      | Bridge     | Switches the session to Grok's plan mode, and runs the task there if one is given; `/plan off` leaves it.                                                                                             |
-| `/fork [title]`                  | Bridge     | Copies the session into a new Grok session, which Paseo lists as a new agent.                                                                                                                         |
-| `/new <prompt>` (`/clear`)       | Bridge     | Starts a new Grok session in the same folder with the prompt; Paseo lists it as a new agent.                                                                                                          |
-| `/usage [turn]` (`/cost`)        | Bridge     | Shows the session's token usage in total and per turn, from `grok usage <session>`. No model call.                                                                                                    |
-| `/export [file]`                 | Bridge     | Writes the transcript as Markdown to a new file, by default `grok-session-<ID>.md` in the session's folder (`grok export`).                                                                           |
 | `/bridge`                        | Bridge     | Shows how the bridge reaches the session: Grok home, leader and shared daemon sockets, leader settings, its environment, the session log it follows, and the Grok windows that have the session open. |
 | `/help`                          | Bridge     | Lists the commands available in Paseo.                                                                                                                                                                |
 | Other Grok commands              | Rejected   | Answered in Paseo with a note that the command only works in the Grok terminal, and what to use instead. Nothing is sent to Grok.                                                                     |
@@ -163,9 +156,8 @@ Paseo's command menu lists Grok's own commands and the bridge's. Type `/help` in
 Grok's own commands always take precedence: a command Grok starts offering to Paseo in a later release runs natively, even if the bridge has one of the same name. Commands Grok only offers in its terminal are recognised from a built-in list and from the command reference Grok installs (`$GROK_HOME/docs/user-guide`), so terminal commands added later are rejected clearly as well. Text such as `/usr/bin/env is missing` is sent as a normal message.
 
 Limits of the bridge commands:
-- `/new` and `/fork` cannot move the current agent to another session; Paseo shows the new session as a separate agent within a few seconds. `/new` needs a prompt because Grok lists a session only once it has a message; Paseo's new-agent button starts an empty one.
-- `/rename --auto`, `/remember`, `/resume`, `/copy` and the other terminal commands are rejected; `/resume` explains how to continue the session in a terminal, `/copy` points to Paseo's copy action. `/export` refuses a file name that is taken, as Grok does. `/usage` without a session ID (the plan's limit) remains a terminal command (`grok usage`).
-- While a turn runs, Paseo interrupts it before sending, unless **Settings → Default send** is **Steer** (or `paseo send --behavior steer`). With steering, `/btw`, `/recap`, `/rename`, `/fork`, `/new`, `/usage`, `/export`, `/bridge`, `/help` and rejected commands are answered beside the running turn; commands that change the session (`/model`, `/effort`, `/plan`) are not, so Paseo interrupts the turn as usual.
+- Terminal commands such as `/rename`, `/plan`, `/fork`, `/new`, `/usage`, `/export`, `/recap`, `/resume` and `/copy` are not implemented in Paseo; run them in the terminal window of the session.
+- While a turn runs, Paseo interrupts it before sending, `/btw` and `/help` included.
 
 ## Troubleshooting
 
@@ -182,7 +174,7 @@ Limits of the bridge commands:
 ## Limits
 
 - Paseo lists sessions, not running windows. A terminal turn that is already running when Paseo attaches shows as running; one that ran while Paseo was not attached appears in the history.
-- Sending a message in Paseo while a terminal turn runs may cancel that turn first, as Paseo does for its own running turns. Wait for the turn to finish, send from the terminal, or use steering for the side commands above.
+- Sending a message in Paseo while a terminal turn runs may cancel that turn first, as Paseo does for its own running turns. Wait for the turn to finish, or send from the terminal.
 - Paseo's MCP servers are not attached to terminal sessions; the session keeps the terminal's tools.
 - Tool permission requests are answered by the client that sent the prompt; answering a terminal's pending request from Paseo has not been verified.
 - Each attached agent keeps one `grok agent` client process (about 70 MB) while Paseo has it open.
