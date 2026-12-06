@@ -37,16 +37,13 @@ The test asserts, in order:
 1. Paseo's command list for the agent contains Grok's advertised commands and the bridge's.
 2. `/help` and a terminal-only command (`/theme`) are answered in Paseo without a model call.
 3. `/model` lists the models; `/model Local B` (a display name) switches the shared session: the terminal receives the config update and Paseo shows the model.
-4. `/rename` reaches the terminal (`session_info_update`) and the Paseo agent title.
-5. `/btw` sends the earlier conversation as context, and a later terminal prompt does not carry the side question in its history.
-6. `/btw` sent with steering while a terminal turn runs is answered without cancelling that turn (`stopReason: end_turn`).
-7. `/recap` shows Grok's recap; `/status` runs Grok's `/session-info` without a model call.
-8. `/plan <task>` puts the session in plan mode (`current_mode_update` in the terminal) and runs the task; `/plan off` returns to the default mode.
-9. `/fork` and `/new <prompt>` create Grok sessions that discovery imports as new agents, the fork under its Grok title, the new one with its prompt and reply.
+4. `/btw` sends the earlier conversation as context, and a later terminal prompt does not carry the side question in its history.
+5. `/btw` sent with steering while a terminal turn runs is answered without cancelling that turn (`stopReason: end_turn`).
+6. `/session-info` runs natively in Grok without a model call.
 
 `tests/grok-paseo-created-live.test.ts` starts the session from Paseo instead, as the app's new-agent button does, and asserts:
 1. Paseo creates a Grok session on the leader and runs a message in it.
-2. `/status` shows the session ID, `/usage` Grok's persisted token totals, and `/export` writes the transcript file.
+2. `/session-info` shows the session ID.
 3. Grok lists the session, and the terminal joins it with `session/load` and sees its history (what `grok --leader -r <ID>` does).
 4. A terminal turn on that session shows in Paseo as a running turn and its reply reaches the timeline.
 5. A later Paseo message reaches the terminal, with neither side closed.
@@ -55,7 +52,7 @@ The test asserts, in order:
 `tests/grok-follow-live.test.ts` runs twice, with Grok's default config and with `[features] shared_daemon = true`. It uses a model that streams reasoning before each reply and asserts that every turn reaches the Paseo timeline as user message, reasoning and reply, in order:
 1. A first terminal prompt, a Paseo message and a later terminal prompt, all through the leader.
 2. Two more prompts from a second `grok agent stdio` process without `--leader` that loads the same session, as a plain `grok` window does; with `shared_daemon` it also sets `GROK_SHARED_DAEMON=1` and has an environment of its own. Grok shares the daemon only for hosted models and matching environments, so this window runs on its own; the leader never streams its turns, and Paseo follows them from the session log, with at most one warning notice.
-3. `/bridge` reports the leader socket, the `shared_daemon` setting and the entries followed from the session log.
+3. `/bridge` reports the leader socket and the entries followed from the session log.
 
 The tests are skipped when no `grok` executable is found. `pnpm package:smoke` runs them again against the packed plugin.
 
@@ -69,22 +66,22 @@ Run with a real `grok --leader` TUI in tmux, the same fake-model Grok home and s
 - `paseo run --provider grok-terminal` creates a new session on the leader, which discovery does not import a second time.
 - After `paseo daemon stop`, the TUI keeps working in the session.
 - Under 0.17.0 the plugin logs the tentative-host warning and works the same.
-- With `[features] shared_daemon = true` and a plain `grok` TUI (0.17.1 daemon), later prompts with reasoning and replies appear in `paseo logs`, and `/bridge` lists the setting, the session log with its followed entries and the TUI window.
-- Slash commands through `paseo send` (0.16.2 and 0.17.0 daemons): `/help`, `/btw` (also with `--behavior steer` during a TUI turn, which keeps running), `/model`, `/rename` (the TUI shows the title), `/plan`, `/recap`, `/fork`, `/new` and a rejected `/theme`; the TUI shows model, title and mode changes.
+- With `[features] shared_daemon = true` and a plain `grok` TUI (0.17.1 daemon), later prompts with reasoning and replies appear in `paseo logs`, and `/bridge` lists the session log with its followed entries.
+- Slash commands through `paseo send` (0.16.2 and 0.17.0 daemons): `/help`, `/btw` (also with `--behavior steer` during a TUI turn, which keeps running), `/model` and a rejected `/theme`; the TUI shows model changes.
 
 ## Unit tests
 
-| Area                     | File                                                                         | Covers                                                                                                                                                                                                                                                               |
-| ------------------------ | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Stream rewriting         | `tests/interceptor.test.ts`                                                  | Local catalog answers, swallowed `session/close`, MCP-free load, version rejection and warnings, message IDs, replayed user messages, foreign turns, own-prompt matching, titles                                                                                     |
-| Stream transport         | `tests/stream.test.ts`                                                       | Pass-through, local replies, non-JSON output, unexpected exit with stderr, missing executable, bridge requests with hidden answers, notification listeners, hidden sessions                                                                                          |
-| Provider wrapper         | `tests/provider.test.ts`                                                     | Native settings kept on attach, synthetic turns and user messages, failure on detach, turn already running at attach, title routing, back-to-back turns, steering capability, command list, local command turns, aliases, steered side commands, `/plan` with a task |
-| Slash commands           | `tests/commands.test.ts`, `tests/command-runner.test.ts`                     | Parsing, routing precedence, rejection and help texts, Grok's command reference, model resolution; each bridge command against a fake Grok stream or CLI, usage formatting, and failures as replies                                                                  |
-| Models                   | `tests/models.test.ts`                                                       | Tolerant model-state parsing, synthesized config options, catalog enrichment                                                                                                                                                                                         |
-| Session log              | `tests/session-log.test.ts`                                                  | Update keys, skipping entries that arrived live, missed turns with their prompts, the one-time notice, log path, start at the log's end, grace period, torn lines, one turn per poll, warning for a missing log                                                      |
-| Diagnostics              | `tests/diagnostics.test.ts`                                                  | `/bridge`: TOML settings, leader socket of a launch, sockets, environment without values of other variables, session log, open Grok windows, missing log                                                                                                             |
-| Discovery                | `tests/discovery.test.ts`, `tests/session-workspace.test.ts`                 | Handle matching, import and reload, archived workspaces, isolated failures, lookback, polling with backoff, stable workspace IDs and titles                                                                                                                          |
-| Titles, launch, versions | `tests/title-sync.test.ts`, `tests/launch.test.ts`, `tests/versions.test.ts`, `tests/login-shell-env.test.ts` | Debounced titles, launch arguments and status diagnostics, version policy, login shell variables added to the launch environment                                                                                                                                                                                            |
+| Area                     | File                                                                                                          | Covers                                                                                                                                                                                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stream rewriting         | `tests/interceptor.test.ts`                                                                                   | Local catalog answers, swallowed `session/close`, MCP-free load, version rejection and warnings, message IDs, replayed user messages, foreign turns, own-prompt matching, titles                                                                                 |
+| Stream transport         | `tests/stream.test.ts`                                                                                        | Pass-through, local replies, non-JSON output, unexpected exit with stderr, missing executable, bridge requests with hidden answers, notification listeners, hidden sessions                                                                                      |
+| Provider wrapper         | `tests/provider.test.ts`                                                                                      | Native settings kept on attach, synthetic turns and user messages, failure on detach, turn already running at attach, title routing, back-to-back turns, steering capability, command list, local command turns, `/btw` as its own turn or beside a running turn |
+| Slash commands           | `tests/commands.test.ts`, `tests/command-runner.test.ts`                                                      | Parsing, routing precedence, rejection and help texts, model resolution; each bridge command against a fake Grok stream, and failures as replies                                                                                                                 |
+| Models                   | `tests/models.test.ts`                                                                                        | Tolerant model-state parsing, synthesized config options, catalog enrichment                                                                                                                                                                                     |
+| Session log              | `tests/session-log.test.ts`                                                                                   | Update keys, skipping entries that arrived live, missed turns with their prompts, the one-time notice, log path, start at the log's end, grace period, torn lines, one turn per poll, warning for a missing log                                                  |
+| Diagnostics              | `tests/diagnostics.test.ts`                                                                                   | `/bridge`: leader socket of a launch, sockets, environment without values of other variables, session log, missing log                                                                                                                                           |
+| Discovery                | `tests/discovery.test.ts`, `tests/session-workspace.test.ts`                                                  | Handle matching, import and reload, archived workspaces, isolated failures, polling with backoff, stable workspace IDs and titles                                                                                                                                |
+| Titles, launch, versions | `tests/title-sync.test.ts`, `tests/launch.test.ts`, `tests/versions.test.ts`, `tests/login-shell-env.test.ts` | Debounced titles, launch arguments and status diagnostics, version policy, login shell variables added only when `PASEO_BRIDGE_GROK_SHELL_ENV=1`                                                                                                                 |
 
 ## Checking a new release
 
@@ -99,8 +96,8 @@ What tends to break, and how it shows:
 - **Leader flags or socket changes**: the provider fails to start; the plugin log shows Grok's stderr.
 - **`session/list` changes**: nothing is imported.
 - **Session log moved or reshaped** (`$GROK_HOME/sessions/<encoded cwd>/<session>/updates.jsonl`, entries keyed by `_meta.eventId` and `_meta.agentTimestampMs`): turns from a terminal without `--leader` stop appearing in Paseo after the import; leader turns are unaffected. A changed key format shows as duplicated messages.
-- **Extension methods renamed or reshaped** (`_x.ai/btw`, `_x.ai/recap` with its `session_recap` notification, `_x.ai/session/rename`, `_x.ai/session/fork`, `session/set_mode` IDs): that bridge command replies with Grok's error in Paseo (for example `/btw failed: Method not found`); everything else keeps working. If Grok starts advertising a command of the same name, Grok's version runs instead.
-- **New terminal commands**: rejected clearly once they appear in Grok's installed command reference; otherwise they reach Grok as text. Add them to `TERMINAL_COMMANDS` in `src/commands.ts`.
+- **Extension methods renamed or reshaped** (`_x.ai/btw`, the `reasoning_effort` and `model` config options): that bridge command replies with Grok's error in Paseo (for example `/btw failed: Method not found`); everything else keeps working. If Grok starts advertising a command of the same name, Grok's version runs instead.
+- **New terminal commands**: reach Grok as text until they are added to `TERMINAL_COMMANDS` in `src/commands.ts`.
 
 For a new **Paseo** release:
 1. Bump the four `@getpaseo/*` dependencies together, run `pnpm install`, then `pnpm verify`.

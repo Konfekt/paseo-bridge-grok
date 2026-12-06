@@ -1,4 +1,4 @@
-import { execFile, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import type { ProviderLaunch } from "@getpaseo/plugin/server/provider";
 import { withLoginShellEnv } from "./login-shell-env.js";
 import {
@@ -40,49 +40,13 @@ export function agentLaunch(launch?: ProviderLaunch): GrokLaunch {
   return { command, args, env: launch?.env ? { ...launch.env } : inheritedEnv() };
 }
 
-/** {@link agentLaunch} with the login shell's variables the Paseo daemon's environment lacks. */
+/** {@link agentLaunch}, plus the login shell's missing variables when `PASEO_BRIDGE_GROK_SHELL_ENV=1`. */
 export async function shellAgentLaunch(
   launch?: ProviderLaunch,
   warn?: (message: string) => void,
 ): Promise<GrokLaunch> {
   const resolved = agentLaunch(launch);
   return { ...resolved, env: await withLoginShellEnv(resolved.env, warn) };
-}
-
-/** Runs a Grok CLI subcommand, such as `usage <session>`, and resolves with its output. */
-export type GrokCli = (args: readonly string[], cwd?: string) => Promise<string>;
-
-const CLI_TIMEOUT_MS = 60_000;
-const CLI_MAX_OUTPUT = 8 * 1024 * 1024;
-
-/**
- * The Grok CLI of a launch: the same executable, environment and global options (such as
- * `--leader-socket PATH`) as the ACP command, without its `agent` arguments.
- */
-export function grokCli(launch: GrokLaunch): GrokCli {
-  const agent = launch.args.indexOf("agent");
-  const globals = agent >= 0 ? launch.args.slice(0, agent) : [...launch.args];
-  return (args, cwd) =>
-    new Promise((resolve, reject) => {
-      execFile(
-        launch.command,
-        [...globals, ...args],
-        {
-          env: launch.env,
-          ...(cwd ? { cwd } : {}),
-          timeout: CLI_TIMEOUT_MS,
-          maxBuffer: CLI_MAX_OUTPUT,
-        },
-        (error, stdout, stderr) => {
-          if (!error) {
-            resolve(String(stdout).trim());
-            return;
-          }
-          const detail = String(stderr).trim() || String(stdout).trim() || error.message;
-          reject(new Error(`grok ${args[0] ?? ""} failed: ${detail}`));
-        },
-      );
-    });
 }
 
 export type GrokStatus =

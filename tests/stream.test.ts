@@ -81,8 +81,6 @@ test("bridge requests get their own answers, which never reach Paseo", async () 
     },
     { signal: () => undefined },
   );
-  const seen: unknown[] = [];
-  const stop = stream.onNotification((message) => seen.push(message["params"]));
   const reader = stream.readable.getReader();
   const forwarded: unknown[] = [];
   void (async () => {
@@ -95,21 +93,13 @@ test("bridge requests get their own answers, which never reach Paseo", async () 
 
   expect(await stream.request("_x.ai/btw", { sessionId: "s1" })).toEqual({ method: "_x.ai/btw" });
   await expect(stream.request("fail", {})).rejects.toThrow("nope");
-  stream.hideSession("hidden");
-  await stream.request("ping", { sessionId: "hidden" });
-  stop();
   await stream.request("ping", { sessionId: "s2" });
 
   await expect.poll(() => forwarded.length).toBe(2);
-  // Paseo sees the notifications of visible sessions only, and none of the answers.
+  // Paseo sees the notifications, and none of the answers.
   expect(forwarded).toEqual([
     { jsonrpc: "2.0", method: "session/update", params: { sessionId: "s1", update: {} } },
     { jsonrpc: "2.0", method: "session/update", params: { sessionId: "s2", update: {} } },
-  ]);
-  // Listeners see every notification until they stop listening.
-  expect(seen).toEqual([
-    { sessionId: "s1", update: {} },
-    { sessionId: "hidden", update: {} },
   ]);
   await reader.cancel();
 });

@@ -33,17 +33,8 @@ export interface DiscoveryState {
   skipped: Set<string>;
 }
 
-/** Default import window: sessions active in the last day. */
-export const DEFAULT_LOOKBACK_HOURS = 24;
-
-export function lookbackHours(env: NodeJS.ProcessEnv = process.env): number {
-  const raw = env["PASEO_BRIDGE_GROK_LOOKBACK_HOURS"];
-  if (raw === undefined || raw.trim() === "") return DEFAULT_LOOKBACK_HOURS;
-  const hours = Number(raw);
-  if (!Number.isFinite(hours) || hours <= 0)
-    throw new Error(`PASEO_BRIDGE_GROK_LOOKBACK_HOURS must be a positive number; got ${raw}`);
-  return hours;
-}
+/** Discovery imports sessions active in the last day. */
+const LOOKBACK_MS = 24 * 3_600_000;
 
 function decodeHandle(handle: string): string | undefined {
   if (!handle.startsWith("plugin:")) return undefined;
@@ -134,17 +125,16 @@ export async function watchDiscovery(
   connect: () => Promise<{ discovery: DiscoveryClient; close(): Promise<void> }>,
   signal: AbortSignal,
   onError: (error: unknown) => void,
-  options: { lookbackHours?: number; pollIntervalMs?: number } = {},
+  options: { pollIntervalMs?: number } = {},
 ): Promise<void> {
   const state: DiscoveryState = { skipped: new Set() };
-  const lookbackMs = (options.lookbackHours ?? DEFAULT_LOOKBACK_HOURS) * 3_600_000;
   const pollIntervalMs = options.pollIntervalMs ?? POLL_INTERVAL_MS;
   let retryDelayMs = pollIntervalMs;
   while (!signal.aborted) {
     let connection: Awaited<ReturnType<typeof connect>> | undefined;
     try {
       connection = await connect();
-      const since = new Date(Date.now() - lookbackMs).toISOString();
+      const since = new Date(Date.now() - LOOKBACK_MS).toISOString();
       await discoverOnce(connection.discovery, { since, state }, signal);
       retryDelayMs = pollIntervalMs;
     } catch (error) {

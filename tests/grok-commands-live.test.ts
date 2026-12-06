@@ -31,15 +31,12 @@ test.skipIf(!grok)(
             timeout: 15_000,
           },
         )
-        .toEqual(
-          expect.arrayContaining(["compact", "context", "btw", "model", "rename", "help", "plan"]),
-        );
+        .toEqual(expect.arrayContaining(["compact", "context", "btw", "model", "bridge", "help"]));
 
       // /help and terminal-only commands answer in Paseo without a model call.
       let calls = modelCalls();
       await send("/help");
       await expect.poll(timeline, { timeout: 15_000 }).toContain("Bridge commands");
-      expect(await timeline()).toContain("/status runs /session-info");
       await send("/theme dark");
       await expect
         .poll(timeline, { timeout: 15_000 })
@@ -57,16 +54,6 @@ test.skipIf(!grok)(
       await expect
         .poll(async () => (await live.agents())[0]?.runtimeInfo?.model, { timeout: 15_000 })
         .toBe("local-b");
-
-      // /rename renames the Grok session; the title reaches the terminal and Paseo.
-      const beforeRename = terminal.notifications.length;
-      await send("/rename Teal talk");
-      await expect
-        .poll(() => terminal.streamed(beforeRename), { timeout: 15_000 })
-        .toContain('"title":"Teal talk"');
-      await expect
-        .poll(async () => (await live.agents())[0]?.title, { timeout: 15_000 })
-        .toBe("Teal talk");
 
       // /btw answers with the session's context but stays out of the conversation.
       calls = modelCalls();
@@ -97,41 +84,11 @@ test.skipIf(!grok)(
       await expect.poll(timeline, { timeout: 60_000 }).toContain("are you busy?");
       await expect.poll(() => live.activeTurn(agentId), { timeout: 15_000 }).toBeNull();
 
-      // /recap shows Grok's one-line recap.
-      await send("/recap");
-      await expect.poll(timeline, { timeout: 60_000 }).toContain("**Recap:**");
-
-      // /status runs Grok's /session-info, its advertised name.
+      // Grok's own /session-info runs natively, without a model call.
       calls = modelCalls();
-      await send("/status");
+      await send("/session-info");
       await expect.poll(timeline, { timeout: 15_000 }).toContain("local-model-b");
       expect(modelCalls()).toBe(calls);
-
-      // /plan switches Grok into plan mode and runs the task there; /plan off leaves it.
-      const beforePlan = terminal.notifications.length;
-      await send("/plan sketch the change");
-      await expect
-        .poll(() => terminal.streamed(beforePlan), { timeout: 15_000 })
-        .toContain('"currentModeId":"plan"');
-      await expect.poll(timeline, { timeout: 30_000 }).toContain("reply to: sketch the change");
-      await send("/plan off");
-      await expect
-        .poll(() => terminal.streamed(beforePlan), { timeout: 15_000 })
-        .toContain('"currentModeId":"default"');
-
-      // /fork and /new create Grok sessions that Paseo imports as new agents.
-      await send("/fork");
-      await expect
-        .poll(async () => (await live.agents()).map((agent) => agent.title), { timeout: 30_000 })
-        .toContain("Teal talk (fork)");
-      await send("/new start fresh");
-      await expect.poll(async () => (await live.agents()).length, { timeout: 60_000 }).toBe(3);
-      const fresh = (await live.agents()).find(
-        (agent) => agent.id !== agentId && agent.title !== "Teal talk (fork)",
-      );
-      await expect
-        .poll(() => live.timeline(fresh?.id as string), { timeout: 30_000 })
-        .toContain("reply to: start fresh");
     } finally {
       await live.stop();
     }

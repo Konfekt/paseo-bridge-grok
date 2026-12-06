@@ -5,7 +5,6 @@ import {
   type DiscoverableSession,
   type DiscoveryClient,
   discoverOnce,
-  lookbackHours,
   watchDiscovery,
 } from "../src/discovery.js";
 import { ArchivedWorkspaceError } from "../src/session-workspace.js";
@@ -90,12 +89,6 @@ test("reports failed imports after trying every session", async () => {
   );
   await expect(discoverOnce(fake.client, { since: "" })).rejects.toThrow("nope");
   expect(fake.imports).toEqual([handle("good")]);
-});
-
-test("lookback hours come from the environment", () => {
-  expect(lookbackHours({})).toBe(24);
-  expect(lookbackHours({ PASEO_BRIDGE_GROK_LOOKBACK_HOURS: "2" })).toBe(2);
-  expect(() => lookbackHours({ PASEO_BRIDGE_GROK_LOOKBACK_HOURS: "-1" })).toThrow();
 });
 
 test("the watcher keeps polling after errors and stops on abort", async () => {

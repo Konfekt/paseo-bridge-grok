@@ -129,7 +129,6 @@ export class GrokStreamInterceptor {
   private sessionCwd: string | null = null;
   private options: Record<string, unknown>[] = [];
   private commands: GrokCommand[] | null = null;
-  private sessionTitle: string | null = null;
   private readonly seen = new Set<string>();
   private attachments = 0;
   private warnedLog = false;
@@ -145,11 +144,6 @@ export class GrokStreamInterceptor {
   /** The attached session's working directory. */
   get cwd(): string | null {
     return this.sessionCwd;
-  }
-
-  /** The attached session's title, once Grok has reported one. */
-  get title(): string | null {
-    return this.sessionTitle;
   }
 
   /** The attached session's ACP config options, as Grok last reported them. */
@@ -340,7 +334,6 @@ export class GrokStreamInterceptor {
     if (sessionId !== this.native) {
       this.options = [];
       this.commands = null;
-      this.sessionTitle = null;
     }
     this.native = sessionId;
     this.foreign = null;
@@ -423,7 +416,6 @@ export class GrokStreamInterceptor {
     if (kind === "session_info_update" && typeof update["title"] === "string" && this.native) {
       const title = normalize(update["title"]);
       if (title) {
-        this.sessionTitle = title;
         this.hooks.signal({ type: "title", nativeSessionId: this.native, title });
       }
     }

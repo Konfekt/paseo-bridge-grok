@@ -1,6 +1,3 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import type { GrokCommand } from "./interceptor.js";
 
 /** A slash command typed in Paseo: `/name arguments`. */
@@ -27,8 +24,6 @@ export interface BridgeCommand {
   aliases: readonly string[];
   description: string;
   argumentHint?: string;
-  /** Answers without touching the conversation, so it may run beside a running turn. */
-  aside: boolean;
 }
 
 export const BRIDGE_COMMANDS: readonly BridgeCommand[] = [
@@ -37,98 +32,33 @@ export const BRIDGE_COMMANDS: readonly BridgeCommand[] = [
     aliases: [],
     description: "Ask a side question about this session; the answer stays out of the conversation",
     argumentHint: "<question>",
-    aside: true,
   },
   {
     name: "model",
     aliases: ["m"],
     description: "Show the models, or switch this session's model (and reasoning effort)",
     argumentHint: "[model] [effort]",
-    aside: false,
-  },
-  {
-    name: "effort",
-    aliases: [],
-    description: "Show or set the reasoning effort of the current model",
-    argumentHint: "[level]",
-    aside: false,
-  },
-  {
-    name: "rename",
-    aliases: ["title"],
-    description: "Rename this Grok session",
-    argumentHint: "<title>",
-    aside: true,
-  },
-  {
-    name: "recap",
-    aliases: [],
-    description: "Summarize this session in one sentence",
-    aside: true,
-  },
-  {
-    name: "plan",
-    aliases: [],
-    description: "Enter plan mode, optionally with a task; `/plan off` leaves it",
-    argumentHint: "[task | off]",
-    aside: false,
-  },
-  {
-    name: "fork",
-    aliases: [],
-    description: "Copy this session into a new Grok session, listed as a new agent",
-    argumentHint: "[title]",
-    aside: true,
-  },
-  {
-    name: "new",
-    aliases: ["clear"],
-    description:
-      "Start a new Grok session in this folder with a first prompt, listed as a new agent",
-    argumentHint: "<prompt>",
-    aside: true,
-  },
-  {
-    name: "usage",
-    aliases: ["cost"],
-    description: "Show this session's token and cost usage, in total or for one turn",
-    argumentHint: "[turn]",
-    aside: true,
-  },
-  {
-    name: "export",
-    aliases: [],
-    description: "Export this session's transcript as Markdown to a new file in its folder",
-    argumentHint: "[file]",
-    aside: true,
   },
   {
     name: "bridge",
     aliases: [],
     description:
-      "Show how the bridge reaches this session: Grok home, leader and daemon sockets, session log, open Grok windows",
-    aside: true,
+      "Show how the bridge reaches this session: Grok home, leader and daemon sockets, session log",
   },
   {
     name: "help",
     aliases: [],
     description: "List the commands available here",
-    aside: true,
   },
 ];
 
-/** Aliases of commands Grok advertises, which Grok itself only resolves in its terminal. */
-export const GROK_ALIASES: Readonly<Record<string, string>> = {
-  status: "session-info",
-  info: "session-info",
-};
-
 /**
  * Grok Build terminal commands that have no remote counterpart. Typed in Paseo they would
- * otherwise reach the model as a message. Grok's installed command reference adds commands
- * of newer releases at runtime; see {@link readDocumentedCommands}.
+ * otherwise reach the model as a message. A command missing here still reaches Grok as text,
+ * and a command Grok advertises over ACP always runs natively, so the list can only go stale
+ * harmlessly.
  */
-export const TERMINAL_COMMANDS: readonly string[] = [
+const TERMINAL_COMMANDS: ReadonlySet<string> = new Set([
   "agents",
   "agents-dashboard",
   "always-approve",
@@ -199,61 +129,7 @@ export const TERMINAL_COMMANDS: readonly string[] = [
   "vim-mode",
   "welcome",
   "workflows",
-];
-
-/** What to use instead, for rejected commands where Paseo has an equivalent. */
-const ALTERNATIVES: Readonly<Record<string, string>> = {
-  resume:
-    "Paseo lists your Grok sessions as agents; open the one you want. To continue this one in a terminal, run `grok --leader -r <session ID or title>` there (`/status` shows the ID).",
-  copy: "Use Paseo's copy action on the message, or `/export` for the whole transcript.",
-  sessions: "Paseo lists your Grok sessions as agents; open the one you want.",
-  dashboard: "Paseo lists your Grok sessions as agents; open the one you want.",
-  "agents-dashboard": "Paseo lists your Grok sessions as agents; open the one you want.",
-  quit: "Close or archive the agent in Paseo instead; the Grok session stays.",
-  exit: "Close or archive the agent in Paseo instead; the Grok session stays.",
-  home: "Close or archive the agent in Paseo instead; the Grok session stays.",
-  welcome: "Close or archive the agent in Paseo instead; the Grok session stays.",
-  delete: "Archive the agent in Paseo, or delete the session from the Grok terminal.",
-  models: "Use /model to list and switch models.",
-  login: "Run `grok login` on the computer that runs Paseo.",
-  logout: "Run `grok logout` on the computer that runs Paseo.",
-  remember: "Grok saves memory notes only from its terminal.",
-};
-
-/**
- * Commands named in Grok's installed command reference (`docs/user-guide/*slash*.md` under
- * the Grok home): headings such as ``### `/rename` `` and their listed aliases. Missing or
- * unreadable files yield an empty list.
- */
-export function readDocumentedCommands(grokHome?: string): string[] {
-  const homes = [grokHome, join(homedir(), ".grok")].filter((home): home is string => !!home);
-  const names = new Set<string>();
-  for (const home of homes) {
-    const directory = join(home, "docs", "user-guide");
-    let files: string[];
-    try {
-      files = readdirSync(directory).filter((file) => /slash/i.test(file) && file.endsWith(".md"));
-    } catch {
-      continue;
-    }
-    for (const file of files) {
-      let content: string;
-      try {
-        content = readFileSync(join(directory, file), "utf8");
-      } catch {
-        continue;
-      }
-      for (const line of content.split("\n")) {
-        const heading = /^#{2,4}\s/.test(line);
-        if (!heading && !/\balias(es)?\b/i.test(line)) continue;
-        for (const match of line.matchAll(/`\/([a-z][a-z0-9-]*)[^`]*`/g))
-          if (match[1]) names.add(match[1]);
-      }
-    }
-    if (names.size) break;
-  }
-  return [...names].sort();
-}
+]);
 
 export type CommandRoute =
   | { kind: "grok"; text: string }
@@ -268,33 +144,22 @@ export type CommandRoute =
 export function routeCommand(
   command: SlashCommand,
   advertised: readonly GrokCommand[] | null,
-  terminalCommands: ReadonlySet<string>,
 ): CommandRoute {
   const native = new Set((advertised ?? []).map((entry) => entry.name.toLowerCase()));
   if (native.has(command.name)) return { kind: "grok", text: "" };
-  const alias = GROK_ALIASES[command.name];
-  if (alias && native.has(alias))
-    return { kind: "grok", text: `/${alias}${command.args ? ` ${command.args}` : ""}` };
   const bridge = BRIDGE_COMMANDS.find(
     (entry) => entry.name === command.name || entry.aliases.includes(command.name),
   );
   if (bridge) return { kind: "bridge", command: bridge, args: command.args };
-  if (terminalCommands.has(command.name)) return { kind: "terminal", name: command.name };
+  if (TERMINAL_COMMANDS.has(command.name)) return { kind: "terminal", name: command.name };
   return { kind: "message" };
 }
 
 export function terminalOnlyText(name: string): string {
-  const alternative = ALTERNATIVES[name];
-  return [
-    `/${name} only works in the Grok terminal, so the bridge did not send it to Grok.`,
-    alternative ?? "Run it in a `grok --leader` window on the same session.",
-  ].join(" ");
+  return `/${name} only works in the Grok terminal, so the bridge did not send it to Grok. Run it in a \`grok --leader\` window on the same session.`;
 }
 
-export function helpText(
-  advertised: readonly GrokCommand[] | null,
-  terminal: ReadonlySet<string>,
-): string {
+export function helpText(advertised: readonly GrokCommand[] | null): string {
   const native = new Set((advertised ?? []).map((entry) => entry.name.toLowerCase()));
   const line = (name: string, hint: string | undefined, description: string) =>
     `- \`/${name}${hint ? ` ${hint}` : ""}\` — ${description}`;
@@ -309,14 +174,7 @@ export function helpText(
       line(entry.name, entry.argumentHint, entry.description),
     ),
   ];
-  const aliases = Object.entries(GROK_ALIASES).filter(([, target]) => native.has(target));
-  if (aliases.length)
-    sections.push(
-      "",
-      `**Aliases**: ${aliases.map(([alias, target]) => `/${alias} runs /${target}`).join(", ")}`,
-    );
-  const routed = new Set([...native, ...aliases.map(([alias]) => alias)]);
-  const terminalOnly = [...terminal].filter((name) => !routed.has(name)).sort();
+  const terminalOnly = [...TERMINAL_COMMANDS].filter((name) => !native.has(name)).sort();
   if (terminalOnly.length)
     sections.push(
       "",
@@ -396,55 +254,4 @@ export function resolveModelArgs(
   return {
     error: `Unknown model "${args}". Available: ${models.map((entry) => entry.value).join(", ")}.`,
   };
-}
-
-interface UsageTotals {
-  inputTokens?: number;
-  outputTokens?: number;
-  cachedReadTokens?: number;
-  reasoningTokens?: number;
-  totalTokens?: number;
-  modelCalls?: number;
-  turnCount?: number;
-  turnNumber?: number;
-  primaryModelId?: string;
-}
-
-const count = (value: number | undefined) => (value ?? 0).toLocaleString("en-US");
-
-function usageLine(totals: UsageTotals): string {
-  const parts = [
-    `${count(totals.inputTokens)} input`,
-    `${count(totals.outputTokens)} output`,
-    `${count(totals.cachedReadTokens)} cached`,
-    `${count(totals.reasoningTokens)} reasoning`,
-  ];
-  const calls = totals.modelCalls ?? 0;
-  return `${count(totals.totalTokens)} tokens (${parts.join(", ")}), ${calls} model call${calls === 1 ? "" : "s"}${totals.primaryModelId ? `, ${totals.primaryModelId}` : ""}`;
-}
-
-/** `grok usage <session> [turn]` output as text; other output is shown as it is. */
-export function usageText(output: string): string {
-  let parsed: { session?: UsageTotals; turns?: UsageTotals[] } | undefined;
-  try {
-    parsed = JSON.parse(output) as typeof parsed;
-  } catch {
-    parsed = undefined;
-  }
-  if (!parsed || typeof parsed !== "object" || (!parsed.session && !Array.isArray(parsed.turns)))
-    return output
-      ? `\`\`\`\n${output}\n\`\`\``
-      : "Grok has recorded no usage for this session yet.";
-  const lines: string[] = [];
-  if (parsed.session)
-    lines.push(
-      `**Session:** ${usageLine(parsed.session)} over ${parsed.session.turnCount ?? 0} turn${parsed.session.turnCount === 1 ? "" : "s"}.`,
-    );
-  const turns = Array.isArray(parsed.turns) ? parsed.turns : [];
-  const shown = turns.slice(-10);
-  if (shown.length) {
-    lines.push("", turns.length > shown.length ? `**Last ${shown.length} turns**` : "**Turns**");
-    for (const turn of shown) lines.push(`- Turn ${turn.turnNumber ?? "?"}: ${usageLine(turn)}`);
-  }
-  return lines.join("\n");
 }

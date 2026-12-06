@@ -21,26 +21,11 @@ export interface GrokStream extends AcpStream {
   followStatus(): FollowStatus;
   /** Send a request of the bridge's own to Grok; its answer does not reach Paseo. */
   request(method: string, params: Record<string, unknown>, timeoutMs?: number): Promise<unknown>;
-  /** Observe every notification from Grok, including those Paseo does not receive. */
-  onNotification(listener: (message: JsonRpcMessage) => void): () => void;
-  /** Keep a session's notifications from Paseo, for sessions the bridge drives itself. */
-  hideSession(sessionId: string): void;
 }
 
 /** Prefix of request IDs the bridge sends on its own behalf. */
 export const BRIDGE_REQUEST_PREFIX = "paseo-bridge-grok:";
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
-
-export class GrokRequestError extends Error {
-  constructor(
-    message: string,
-    readonly code?: number,
-    readonly data?: unknown,
-  ) {
-    super(message);
-    this.name = "GrokRequestError";
-  }
-}
 
 function errorText(error: unknown): string {
   const record = (error ?? {}) as { message?: unknown; data?: unknown };
@@ -103,8 +88,6 @@ export async function spawnGrokStream(
     string,
     { resolve(value: unknown): void; reject(error: Error): void; timer: NodeJS.Timeout }
   >();
-  const listeners = new Set<(message: JsonRpcMessage) => void>();
-  const hidden = new Set<string>();
   let requestCounter = 0;
   const failPending = (error: Error) => {
     for (const [id, pending] of pendingRequests) {
@@ -131,16 +114,9 @@ export async function spawnGrokStream(
       if (!pending) return;
       pendingRequests.delete(id);
       clearTimeout(pending.timer);
-      if (rpc["error"]) {
-        const error = rpc["error"] as { code?: number; data?: unknown };
-        pending.reject(new GrokRequestError(errorText(rpc["error"]), error.code, error.data));
-      } else pending.resolve(rpc["result"]);
+      if (rpc["error"]) pending.reject(new Error(errorText(rpc["error"])));
+      else pending.resolve(rpc["result"]);
       return;
-    }
-    if (typeof rpc["method"] === "string" && !("id" in rpc)) {
-      for (const listener of listeners) listener(rpc);
-      const params = rpc["params"] as { sessionId?: unknown } | undefined;
-      if (typeof params?.sessionId === "string" && hidden.has(params.sessionId)) return;
     }
     for (const rewritten of interceptor.inbound(message as JsonRpcMessage)) deliver(rewritten);
     follower.sync();
@@ -176,13 +152,6 @@ export async function spawnGrokStream(
         pendingRequests.set(id, { resolve, reject, timer });
         child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`);
       });
-    },
-    onNotification(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    hideSession(sessionId) {
-      hidden.add(sessionId);
     },
     readable: new ReadableStream<AcpStreamMessage>({
       start(controller) {
