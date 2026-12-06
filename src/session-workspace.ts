@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { PLUGIN_ID } from "./ids.js";
 
-export interface PlacedSession {
+interface PlacedSession {
   providerId: string;
   providerHandleId: string;
   cwd: string;
@@ -9,7 +9,7 @@ export interface PlacedSession {
   firstPromptPreview?: string | null | undefined;
 }
 
-export interface WorkspaceHost<Agent> {
+interface WorkspaceHost<Agent> {
   importAgent(input: {
     providerId: string;
     providerHandleId: string;
@@ -25,7 +25,7 @@ export interface WorkspaceHost<Agent> {
 }
 
 /** Labels every imported agent carries, so it can be recognised as bridge-owned. */
-export const OWNER_LABELS: Readonly<Record<string, string>> = { "bridge.owner": PLUGIN_ID };
+const OWNER_LABELS: Readonly<Record<string, string>> = { "bridge.owner": PLUGIN_ID };
 /** Label naming the workspace the bridge created for the agent's session. */
 export const WORKSPACE_LABEL = "bridge.workspace";
 

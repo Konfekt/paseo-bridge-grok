@@ -9,7 +9,7 @@ export interface FollowStatus {
   followed: number;
 }
 
-export interface BridgeReportInput {
+interface BridgeReportInput {
   launch: GrokLaunch;
   sessionId: string;
   cwd: string | null;

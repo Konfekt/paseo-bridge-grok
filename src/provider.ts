@@ -40,13 +40,6 @@ function promptText(input: PromptInput): string | null {
   return prompt.content.map((part) => (part as { text: string }).text).join("\n");
 }
 
-function withText(input: PromptInput, text: string): PromptInput {
-  return {
-    ...input,
-    prompt: { ...input.prompt, input: { type: "message", content: [{ type: "text", text }] } },
-  };
-}
-
 function nativeSessionId(persistence: unknown): string | undefined {
   const data = (persistence as { data?: { sessionId?: unknown } } | undefined)?.data;
   return typeof data?.sessionId === "string" ? data.sessionId : undefined;
@@ -128,11 +121,7 @@ export function wrapConnection(
     const stream = command ? streamFor(input.sessionId) : undefined;
     if (!command || !stream) return false;
     const route = routeCommand(command, stream.interceptor.advertisedCommands);
-    if (route.kind === "message" || (route.kind === "grok" && !route.text)) return false;
-    if (route.kind === "grok") {
-      await inner.send(withText(input, route.text));
-      return true;
-    }
+    if (route.kind === "message" || route.kind === "grok") return false;
     const { sessionId } = input;
     const clientMessageId = input.prompt.clientMessageId;
     const steer = input.prompt.delivery === "steer";

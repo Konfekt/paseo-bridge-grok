@@ -10,7 +10,7 @@ import { errorMessage } from "./errors.js";
 import type { GrokStream } from "./stream.js";
 
 /** The outcome of a bridge command: text to show. */
-export interface CommandOutcome {
+interface CommandOutcome {
   text: string;
   error?: boolean;
 }

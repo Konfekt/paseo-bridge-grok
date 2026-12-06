@@ -4,9 +4,9 @@ import { join } from "node:path";
 import type { GrokStreamInterceptor, JsonRpcMessage } from "./interceptor.js";
 
 /** How often the attached session's log is checked for entries Paseo did not receive. */
-export const LOG_POLL_MS = 1_000;
+const LOG_POLL_MS = 1_000;
 /** How long a logged entry may wait for its live counterpart before it counts as missed. */
-export const LOG_GRACE_MS = 2_000;
+const LOG_GRACE_MS = 2_000;
 const MAX_READ_BYTES = 4 * 1024 * 1024;
 
 /** The Grok home a launch uses: `GROK_HOME`, else `~/.grok` of its `HOME`. */

@@ -12,7 +12,7 @@ export const PASEO_TESTED_VERSION = "0.19.1";
  * `verified`: within the tested range. `tentative`: newer than the tested range, or a
  * pre-release at or above the minimum; accepted with a warning. `unsupported`: rejected.
  */
-export type Support = "verified" | "tentative" | "unsupported";
+type Support = "verified" | "tentative" | "unsupported";
 
 type Core = readonly [number, number, number];
 
@@ -21,7 +21,7 @@ interface Release {
   prerelease: boolean;
 }
 
-export function parseRelease(version: string): Release | null {
+function parseRelease(version: string): Release | null {
   const match = /^v?(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(version);
   if (!match) return null;
   return {

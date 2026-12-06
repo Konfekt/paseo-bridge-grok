@@ -4,7 +4,7 @@ import { grokSupport, grokVersionRequirement, warnTentativeGrok } from "./versio
 /** A JSON-RPC 2.0 message as it crosses the ACP stream. */
 export type JsonRpcMessage = { jsonrpc: "2.0" } & Record<string, unknown>;
 
-export type TurnEndState = "completed" | "canceled" | "failed";
+type TurnEndState = "completed" | "canceled" | "failed";
 
 /** What the stream reveals beyond ACP about the shared session. */
 export type BridgeSignal =

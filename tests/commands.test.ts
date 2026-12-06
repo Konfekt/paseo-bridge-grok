@@ -43,7 +43,7 @@ test("slash commands are told apart from paths and prose", () => {
 });
 
 test("Grok's advertised commands win, then the bridge's, then terminal-only rejections", () => {
-  expect(route("/compact")).toEqual({ kind: "grok", text: "" });
+  expect(route("/compact")).toEqual({ kind: "grok" });
   expect(route("/theme", [])).toEqual({ kind: "terminal", name: "theme" });
   expect(route("/m grok-a")).toMatchObject({
     kind: "bridge",
@@ -53,7 +53,6 @@ test("Grok's advertised commands win, then the bridge's, then terminal-only reje
   // A command Grok starts advertising itself runs natively.
   expect(route("/btw hi", [...advertised, { name: "btw", description: "" }])).toEqual({
     kind: "grok",
-    text: "",
   });
   expect(route("/theme dark")).toEqual({ kind: "terminal", name: "theme" });
   expect(route("/unheard-of")).toEqual({ kind: "message" });

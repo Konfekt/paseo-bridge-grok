@@ -29,7 +29,7 @@ const ModelSchema = z
   })
   .loose();
 
-export const ModelStateSchema = z
+const ModelStateSchema = z
   .object({
     currentModelId: z.string().nullish(),
     availableModels: z.array(ModelSchema),

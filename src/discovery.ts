@@ -28,7 +28,7 @@ export interface DiscoveryClient {
   load(agentId: string): Promise<void>;
 }
 
-export interface DiscoveryState {
+interface DiscoveryState {
   /** Sessions whose own workspace was archived; they are not imported again. */
   skipped: Set<string>;
 }
