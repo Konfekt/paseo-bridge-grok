@@ -6,14 +6,7 @@ import type {
   ProviderRegistration,
 } from "@getpaseo/plugin/server/provider";
 import { CommandRunner } from "./command-runner.js";
-import {
-  BRIDGE_COMMANDS,
-  parseSlashCommand,
-  readDocumentedCommands,
-  routeCommand,
-  TERMINAL_COMMANDS,
-  terminalOnlyText,
-} from "./commands.js";
+import { BRIDGE_COMMANDS, parseSlashCommand, routeCommand, terminalOnlyText } from "./commands.js";
 import { AGENT_ID_ENV, PROVIDER_ID } from "./ids.js";
 import { type BridgeSignal, SESSION_OPEN_META } from "./interceptor.js";
 import { DEFAULT_COMMAND, grokStatus, shellAgentLaunch } from "./launch.js";
@@ -27,8 +20,6 @@ const PROVIDER_LABEL = "Grok Terminal";
 const TURN_END_DELAY_MS = 50;
 
 interface GrokProviderOptions {
-  /** Grok terminal commands the bridge rejects instead of sending them to the model. */
-  terminalCommands?: ReadonlySet<string>;
   /** Grok renamed the session of a Paseo agent. */
   onTitle?(agentId: string, title: string): void;
   warn?(message: string): void;
@@ -36,14 +27,6 @@ interface GrokProviderOptions {
 
 type Listener = (event: ProviderEvent) => void;
 type PromptInput = Extract<ProviderInput, { type: "session.prompt" }>;
-
-/** Terminal-only command names: the built-in list plus those in Grok's installed reference. */
-export function terminalCommandSet(grokHome?: string): Set<string> {
-  const bridge = new Set(BRIDGE_COMMANDS.flatMap((entry) => [entry.name, ...entry.aliases]));
-  return new Set(
-    [...TERMINAL_COMMANDS, ...readDocumentedCommands(grokHome)].filter((name) => !bridge.has(name)),
-  );
-}
 
 /** The typed text of a prompt, when it is text only. */
 function promptText(input: PromptInput): string | null {
@@ -99,7 +82,6 @@ export function wrapConnection(
   const turnByBoundary = new Map<string, string>();
   const timers = new Set<NodeJS.Timeout>();
   const commandsSeen = new Set<string>();
-  const terminalCommands = options.terminalCommands ?? new Set(TERMINAL_COMMANDS);
   let closed = false;
   const emit = (event: ProviderEvent) => {
     if (closed) return;
@@ -132,7 +114,7 @@ export function wrapConnection(
     const command = text === null ? null : parseSlashCommand(text);
     const stream = command ? streamFor(input.sessionId) : undefined;
     if (!command || !stream) return false;
-    const route = routeCommand(command, stream.interceptor.advertisedCommands, terminalCommands);
+    const route = routeCommand(command, stream.interceptor.advertisedCommands);
     if (route.kind === "message" || (route.kind === "grok" && !route.text)) return false;
     if (route.kind === "grok") {
       await inner.send(withText(input, route.text));
@@ -168,12 +150,10 @@ export function wrapConnection(
       emit({ type: "session.turn", sessionId, turnId, state: "completed" });
       return true;
     }
-    void new CommandRunner(stream, terminalCommands)
-      .run(route.command, route.args)
-      .then((outcome) => {
-        reply(outcome.text);
-        emit({ type: "session.turn", sessionId, turnId, state: "completed" });
-      });
+    void new CommandRunner(stream).run(route.command, route.args).then((outcome) => {
+      reply(outcome.text);
+      emit({ type: "session.turn", sessionId, turnId, state: "completed" });
+    });
     return true;
   };
   const startTurn = (
@@ -312,8 +292,6 @@ export function createGrokProvider(options: GrokProviderOptions = {}): ProviderR
     status: (request) => grokStatus(request.launch),
     async connect(request) {
       const launch = await shellAgentLaunch(request.launch, warn);
-      const terminalCommands =
-        options.terminalCommands ?? terminalCommandSet(launch.env["GROK_HOME"]);
       const streams = new Set<GrokStream>();
       const subscribers = new Set<(signal: BridgeSignal) => void>();
       const acp = runAcpProvider({
@@ -348,10 +326,7 @@ export function createGrokProvider(options: GrokProviderOptions = {}): ProviderR
         },
       });
       const inner = await acp.connect(request);
-      return wrapConnection(inner, streams, (listener) => subscribers.add(listener), {
-        ...options,
-        terminalCommands,
-      });
+      return wrapConnection(inner, streams, (listener) => subscribers.add(listener), options);
     },
   };
 }

@@ -44,7 +44,7 @@ const command = (name: string) => {
   return found;
 };
 const run = (stream: GrokStream, name: string, args = "") =>
-  new CommandRunner(stream, new Set(["theme"])).run(command(name), args);
+  new CommandRunner(stream).run(command(name), args);
 
 test("/model lists the models, and switches model and effort", async () => {
   const fake = fakeStream({
@@ -87,6 +87,6 @@ test("failures become a reply instead of an exception", async () => {
     error: true,
   });
   expect((await run(fake.stream, "help")).text).toContain(
-    "**Terminal only** (rejected here): /theme",
+    "**Terminal only** (rejected here): /agents,",
   );
 });

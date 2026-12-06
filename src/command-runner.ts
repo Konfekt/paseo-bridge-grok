@@ -38,10 +38,7 @@ function quote(text: string): string {
 
 /** Carries out the bridge's slash commands against one attached Grok session. */
 export class CommandRunner {
-  constructor(
-    private readonly stream: GrokStream,
-    private readonly terminalCommands: ReadonlySet<string>,
-  ) {}
+  constructor(private readonly stream: GrokStream) {}
 
   private get sessionId(): string {
     const native = this.stream.interceptor.nativeSessionId;
@@ -67,7 +64,7 @@ export class CommandRunner {
     });
     switch (command.name) {
       case "help":
-        return reply(helpText(this.stream.interceptor.advertisedCommands, this.terminalCommands));
+        return reply(helpText(this.stream.interceptor.advertisedCommands));
       case "model":
         return reply(await this.model(args));
       case "btw":

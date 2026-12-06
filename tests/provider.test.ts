@@ -209,18 +209,13 @@ test("a terminal-only command is answered in Paseo without reaching Grok", async
   ]);
 });
 
-test("messages and Grok's own commands pass through; aliases are rewritten", async () => {
+test("messages and Grok's own commands pass through", async () => {
   const { stream } = commandStream();
   const { connection, fake, open } = setup(new Set([stream]));
   await open();
   await connection.send(prompt("hello /there"));
   await connection.send(prompt("/session-info"));
-  await connection.send(prompt("/status"));
-  expect(fake.sent.slice(1).map(sentText)).toEqual([
-    "hello /there",
-    "/session-info",
-    "/session-info",
-  ]);
+  expect(fake.sent.slice(1).map(sentText)).toEqual(["hello /there", "/session-info"]);
 });
 
 test("/btw is answered beside the conversation as its own turn", async () => {

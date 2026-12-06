@@ -37,7 +37,6 @@ test.skipIf(!grok)(
       let calls = modelCalls();
       await send("/help");
       await expect.poll(timeline, { timeout: 15_000 }).toContain("Bridge commands");
-      expect(await timeline()).toContain("/status runs /session-info");
       await send("/theme dark");
       await expect
         .poll(timeline, { timeout: 15_000 })
@@ -74,9 +73,9 @@ test.skipIf(!grok)(
 
       await expect.poll(() => live.activeTurn(agentId), { timeout: 15_000 }).toBeNull();
 
-      // /status runs Grok's /session-info, its advertised name.
+      // Grok's own /session-info runs natively, without a model call.
       calls = modelCalls();
-      await send("/status");
+      await send("/session-info");
       await expect.poll(timeline, { timeout: 15_000 }).toContain("local-model-b");
       expect(modelCalls()).toBe(calls);
     } finally {

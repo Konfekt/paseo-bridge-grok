@@ -103,7 +103,7 @@ A session can start on either side, and both sides stay usable at the same time;
  grok --leader -r <session ID or title> --/
 ```
 
-After its first message, continue it at the computer with `grok --leader -r <session ID or title>`, or pick it from `/resume` in a `grok --leader` window. `/status` in Paseo shows the session ID; Paseo's agent title is Grok's session title. The terminal joins the running session with its history, its turns show live in Paseo, and messages from Paseo keep running in it. Discovery recognises the session and does not import it a second time. Grok lists and resumes a session only once it has a message, so send the first prompt before switching.
+After its first message, continue it at the computer with `grok --leader -r <session ID or title>`, or pick it from `/resume` in a `grok --leader` window. `/session-info` in Paseo shows the session ID; Paseo's agent title is Grok's session title. The terminal joins the running session with its history, its turns show live in Paseo, and messages from Paseo keep running in it. Discovery recognises the session and does not import it a second time. Grok lists and resumes a session only once it has a message, so send the first prompt before switching.
 
 Discovery imports sessions active in the last 24 hours; older ones are not imported.
 
@@ -139,14 +139,13 @@ Paseo's command menu lists Grok's own commands and the bridge's. Type `/help` in
 | Command                          | Handled by | What it does                                                                                                                                                                                          |
 | -------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Commands Grok advertises         | Grok       | Run natively, for example `/compact`, `/context`, `/session-info`, `/always-approve`, `/goal`, `/loop`.                                                                                               |
-| `/status`, `/info`               | Grok       | Run as `/session-info`.                                                                                                                                                                               |
 | `/btw <question>`                | Bridge     | Asks Grok a side question with the session as context. The answer shows in Paseo and stays out of the conversation.                                                                                   |
 | `/model [model] [effort]` (`/m`) | Bridge     | Lists the session's models, or switches model (ID or name) and optionally reasoning effort. The terminal follows. Paseo's thinking selector also sets the effort.                                     |
 | `/bridge`                        | Bridge     | Shows how the bridge reaches the session: Grok home, leader and shared daemon sockets, leader settings, its environment, the session log it follows, and the Grok windows that have the session open. |
 | `/help`                          | Bridge     | Lists the commands available in Paseo.                                                                                                                                                                |
-| Other Grok commands              | Rejected   | Answered in Paseo with a note that the command only works in the Grok terminal, and what to use instead. Nothing is sent to Grok.                                                                     |
+| Other Grok commands              | Rejected   | Answered in Paseo with a note that the command only works in the Grok terminal. Nothing is sent to Grok.                                                                                              |
 
-Grok's own commands always take precedence: a command Grok starts offering to Paseo in a later release runs natively, even if the bridge has one of the same name. Commands Grok only offers in its terminal are recognised from a built-in list and from the command reference Grok installs (`$GROK_HOME/docs/user-guide`), so terminal commands added later are rejected clearly as well. Text such as `/usr/bin/env is missing` is sent as a normal message.
+Grok's own commands always take precedence: a command Grok starts offering to Paseo in a later release runs natively, even if the bridge has one of the same name. Commands Grok only offers in its terminal are recognised from a built-in list; one missing from it reaches Grok as text. Text such as `/usr/bin/env is missing` is sent as a normal message.
 
 Limits of the bridge commands:
 - Terminal commands such as `/rename`, `/plan`, `/fork`, `/new`, `/usage`, `/export`, `/recap`, `/resume` and `/copy` are not implemented in Paseo; run them in the terminal window of the session.

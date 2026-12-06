@@ -33,8 +33,8 @@ test.skipIf(!grok)(
       const agent = (await live.agents()).find((entry) => entry.id === agentId);
       expect(agent?.persistence?.sessionId ?? "").toContain(paseoSession);
 
-      // The command a phone user needs: the ID for the terminal.
-      await client.sendMessage(agentId, "/status");
+      // Grok's own command shows the ID for the terminal.
+      await client.sendMessage(agentId, "/session-info");
       await expect.poll(() => live.activeTurn(agentId), { timeout: 15_000 }).toBeNull();
       const answers = await live.timeline(agentId);
       expect(answers).toContain(`**Session ID:** ${paseoSession}`);
