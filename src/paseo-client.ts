@@ -129,8 +129,8 @@ export async function connectPaseoHost(
             },
             session,
           )) as AttachedAgent & { title?: string | null };
-          // Paseo titles an import after its first prompt; Grok's own title (for example
-          // one given by `/rename` or `/fork`) is not always replayed when the session loads.
+          // Paseo titles an import after its first prompt; Grok's own title is not always
+          // replayed when the session loads.
           const title = sessionWorkspaceTitle({ title: session.title });
           if (title && agent.title !== title)
             await client.updateAgent(agent.id, { name: title }).catch(() => undefined);
