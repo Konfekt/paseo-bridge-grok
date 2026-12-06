@@ -20,15 +20,13 @@ import { DEFAULT_COMMAND, type GrokCli, grokCli, grokStatus, shellAgentLaunch } 
 import { enrichCatalog, type ModelState } from "./models.js";
 import { type GrokStream, spawnGrokStream } from "./stream.js";
 
-export { AGENT_ID_ENV, PROVIDER_ID };
-
-export const PROVIDER_LABEL = "Grok Terminal";
+const PROVIDER_LABEL = "Grok Terminal";
 
 /** Delay before a terminal turn's end is reported, so Paseo applies its last streamed
  * updates first: Paseo's ACP client dispatches session updates asynchronously. */
 const TURN_END_DELAY_MS = 50;
 
-export interface GrokProviderOptions {
+interface GrokProviderOptions {
   /** Grok terminal commands the bridge rejects instead of sending them to the model. */
   terminalCommands?: ReadonlySet<string>;
   /** The Grok CLI, for bridge commands that Grok offers only as subcommands. */
