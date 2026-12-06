@@ -105,13 +105,7 @@ A session can start on either side, and both sides stay usable at the same time;
 
 After its first message, continue it at the computer with `grok --leader -r <session ID or title>`, or pick it from `/resume` in a `grok --leader` window. `/status` in Paseo shows the session ID; Paseo's agent title is Grok's session title. The terminal joins the running session with its history, its turns show live in Paseo, and messages from Paseo keep running in it. Discovery recognises the session and does not import it a second time. Grok lists and resumes a session only once it has a message, so send the first prompt before switching.
 
-Discovery imports sessions active in the last 24 hours. Change the window with the environment variable `PASEO_BRIDGE_GROK_LOOKBACK_HOURS` on the Paseo daemon, or import older sessions once:
-
-```sh
-node <plugin directory>/server/cli.js once --hours 720
-```
-
-`<plugin directory>` is the `DIRECTORY` column of `paseo plugin ls`, for a GitHub install `$PASEO_HOME/plugins/paseo-bridge-grok/<id>/checkout`. `--paseo-home PATH` selects another Paseo home.
+Discovery imports sessions active in the last 24 hours; older ones are not imported.
 
 ### Another Grok home or binary
 
@@ -161,7 +155,7 @@ Limits of the bridge commands:
 ## Troubleshooting
 
 - **Grok Terminal is `unavailable`.** `paseo provider ls` shows the reason. _Executable not found_: install Grok Build or set `command` as above. _Grok Build 1.0.60 or newer is required_: run `grok update`.
-- **Nothing is imported.** Send a first prompt: Grok does not list a session before it has a message. Check `paseo plugin ls` (status `running`), that `pluginsEnabled` is `true`, and `paseo plugin logs paseo-bridge-grok`. The session must be in the Grok home that Paseo uses (`GROK_HOME`, default `~/.grok`) and active within the lookback window.
+- **Nothing is imported.** Send a first prompt: Grok does not list a session before it has a message. Check `paseo plugin ls` (status `running`), that `pluginsEnabled` is `true`, and `paseo plugin logs paseo-bridge-grok`. The session must be in the Grok home that Paseo uses (`GROK_HOME`, default `~/.grok`) and active in the last 24 hours.
 - **Paseo warns that another Grok process writes the session.** The terminal is not on the leader. Paseo then follows that terminal's turns (reasoning, replies and tool calls) from Grok's session log with about two seconds of delay, but messages sent from Paseo run in a separate Grok process that the terminal does not see. Close the terminal and resume the session with `grok --leader` (or `grok --leader -r <session>`) to share it live in both directions.
 - **`shared_daemon = true` does not share.** Grok applies it only to windows signed in with a Grok account, and a window joins the leader's daemon only with the same model route, starting model, `GROK_CONFIG_PATH` and environment as the leader. Type `/bridge` in Paseo and compare: the leader socket and Grok home must match the terminal's, the listed Grok window should be your terminal, and a growing count of followed entries means the window runs on its own. Restart the terminal from the Paseo daemon's environment, or run `grok leader kill` and start the terminal first so the leader takes its environment.
 - **Paseo shows only the first prompt of a session.** Type `/bridge` in Paseo. A missing session log means Grok keeps that session where the bridge cannot follow it; otherwise update the plugin, and reopen the agent so the new provider code loads.

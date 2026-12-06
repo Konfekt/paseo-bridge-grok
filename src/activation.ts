@@ -1,5 +1,5 @@
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { lookbackHours, watchDiscovery } from "./discovery.js";
+import { watchDiscovery } from "./discovery.js";
 import { errorMessage } from "./errors.js";
 import { AGENT_ID_ENV, PROVIDER_ID } from "./ids.js";
 import { connectPaseoHost } from "./paseo-client.js";
@@ -9,7 +9,6 @@ import { TitleSync } from "./title-sync.js";
 export function registerBridge(server: PluginServerContext): () => Promise<void> {
   const paseoHome = process.env["PASEO_HOME"];
   if (!paseoHome) throw new Error("Paseo must supply PASEO_HOME for Grok session discovery");
-  const hours = lookbackHours();
   const controller = new AbortController();
   const titles = new TitleSync(async (batch) => {
     const connection = await connectPaseoHost(paseoHome, controller.signal);
@@ -38,7 +37,6 @@ export function registerBridge(server: PluginServerContext): () => Promise<void>
     (error) => {
       console.error("Grok discovery failed; retrying:", errorMessage(error));
     },
-    { lookbackHours: hours },
   );
   void discovery.catch((error) => {
     console.error("Grok discovery stopped:", error);
