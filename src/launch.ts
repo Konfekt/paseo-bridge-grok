@@ -49,7 +49,7 @@ export async function shellAgentLaunch(
   return { ...resolved, env: await withLoginShellEnv(resolved.env, warn) };
 }
 
-export type GrokStatus =
+type GrokStatus =
   | { available: true; diagnostic?: string }
   | { available: false; diagnostic: string };
 

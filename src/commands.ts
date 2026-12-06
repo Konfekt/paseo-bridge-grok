@@ -1,7 +1,7 @@
 import type { GrokCommand } from "./interceptor.js";
 
 /** A slash command typed in Paseo: `/name arguments`. */
-export interface SlashCommand {
+interface SlashCommand {
   name: string;
   args: string;
 }
@@ -131,7 +131,7 @@ const TERMINAL_COMMANDS: ReadonlySet<string> = new Set([
   "workflows",
 ]);
 
-export type CommandRoute =
+type CommandRoute =
   | { kind: "grok" }
   | { kind: "bridge"; command: BridgeCommand; args: string }
   | { kind: "terminal"; name: string }

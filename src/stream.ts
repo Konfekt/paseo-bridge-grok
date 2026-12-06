@@ -24,7 +24,7 @@ export interface GrokStream extends AcpStream {
 }
 
 /** Prefix of request IDs the bridge sends on its own behalf. */
-export const BRIDGE_REQUEST_PREFIX = "paseo-bridge-grok:";
+const BRIDGE_REQUEST_PREFIX = "paseo-bridge-grok:";
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
 
 function errorText(error: unknown): string {
