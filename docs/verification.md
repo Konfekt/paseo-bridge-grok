@@ -51,7 +51,7 @@ The test asserts, in order:
 `tests/grok-follow-live.test.ts` runs twice, with Grok's default config and with `[features] shared_daemon = true`. It uses a model that streams reasoning before each reply and asserts that every turn reaches the Paseo timeline as user message, reasoning and reply, in order:
 1. A first terminal prompt, a Paseo message and a later terminal prompt, all through the leader.
 2. Two more prompts from a second `grok agent stdio` process without `--leader` that loads the same session, as a plain `grok` window does; with `shared_daemon` it also sets `GROK_SHARED_DAEMON=1` and has an environment of its own. Grok shares the daemon only for hosted models and matching environments, so this window runs on its own; the leader never streams its turns, and Paseo follows them from the session log, with at most one warning notice.
-3. `/bridge` reports the leader socket, the `shared_daemon` setting and the entries followed from the session log.
+3. `/bridge` reports the leader socket and the entries followed from the session log.
 
 The tests are skipped when no `grok` executable is found. `pnpm package:smoke` runs them again against the packed plugin.
 
@@ -65,7 +65,7 @@ Run with a real `grok --leader` TUI in tmux, the same fake-model Grok home and s
 - `paseo run --provider grok-terminal` creates a new session on the leader, which discovery does not import a second time.
 - After `paseo daemon stop`, the TUI keeps working in the session.
 - Under 0.17.0 the plugin logs the tentative-host warning and works the same.
-- With `[features] shared_daemon = true` and a plain `grok` TUI (0.17.1 daemon), later prompts with reasoning and replies appear in `paseo logs`, and `/bridge` lists the setting, the session log with its followed entries and the TUI window.
+- With `[features] shared_daemon = true` and a plain `grok` TUI (0.17.1 daemon), later prompts with reasoning and replies appear in `paseo logs`, and `/bridge` lists the session log with its followed entries.
 - Slash commands through `paseo send` (0.16.2 and 0.17.0 daemons): `/help`, `/btw`, `/model` and a rejected `/theme`; the TUI shows model changes.
 
 ## Unit tests
@@ -78,7 +78,7 @@ Run with a real `grok --leader` TUI in tmux, the same fake-model Grok home and s
 | Slash commands           | `tests/commands.test.ts`, `tests/command-runner.test.ts`                                                      | Parsing, routing precedence, rejection and help texts, model resolution; each bridge command against a fake Grok stream, and failures as replies                                                                   |
 | Models                   | `tests/models.test.ts`                                                                                        | Tolerant model-state parsing, synthesized config options, catalog enrichment                                                                                                                                       |
 | Session log              | `tests/session-log.test.ts`                                                                                   | Update keys, skipping entries that arrived live, missed turns with their prompts, the one-time notice, log path, start at the log's end, grace period, torn lines, one turn per poll, warning for a missing log    |
-| Diagnostics              | `tests/diagnostics.test.ts`                                                                                   | `/bridge`: TOML settings, leader socket of a launch, sockets, environment without values of other variables, session log, open Grok windows, missing log                                                           |
+| Diagnostics              | `tests/diagnostics.test.ts`                                                                                   | `/bridge`: leader socket of a launch, sockets, environment without values of other variables, session log, missing log                                                                                             |
 | Discovery                | `tests/discovery.test.ts`, `tests/session-workspace.test.ts`                                                  | Handle matching, import and reload, archived workspaces, isolated failures, polling with backoff, stable workspace IDs and titles                                                                                  |
 | Titles, launch, versions | `tests/title-sync.test.ts`, `tests/launch.test.ts`, `tests/versions.test.ts`, `tests/login-shell-env.test.ts` | Debounced titles, launch arguments and status diagnostics, version policy, login shell variables added to the launch environment                                                                                   |
 

@@ -85,7 +85,6 @@ test.skipIf(!grok).each([
         .poll(() => live.timeline(agentId), { timeout: 30_000 })
         .toContain("Session log:");
       const report = await live.timeline(agentId);
-      expect(report).toContain(`features.shared_daemon = ${sharedDaemon ? "true" : "unset"}`);
       expect(report).toContain("Leader socket:");
       expect(report).toMatch(/[1-9]\d* entries followed from it/);
     } finally {
