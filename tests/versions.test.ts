@@ -21,9 +21,9 @@ test("Grok releases are verified up to the tested one and tentative beyond", () 
 
 test("Paseo's tested minor line is verified and newer lines are tentative", () => {
   expect(paseoSupport("0.16.0")).toBe("verified");
-  expect(paseoSupport("0.19.1")).toBe("verified");
-  expect(paseoSupport("0.19.9")).toBe("verified");
-  expect(paseoSupport("0.20.0")).toBe("tentative");
+  expect(paseoSupport("0.21.1")).toBe("verified");
+  expect(paseoSupport("0.21.9")).toBe("verified");
+  expect(paseoSupport("0.22.0")).toBe("tentative");
   expect(paseoSupport("0.15.9")).toBe("unsupported");
 });
 

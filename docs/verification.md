@@ -4,14 +4,14 @@ What the automated checks cover, which releases they ran against, and what to ch
 
 ## Supported versions
 
-| Component  | Verified                                                       | Accepted                                                           | Rejected                                           |
-| ---------- | -------------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------- |
-| Grok Build | 1.0.60 – 1.0.97 (live tests pass on 1.0.60, 1.0.85 and 1.0.97) | Newer releases and pre-releases, with a one-time warning           | Below 1.0.60; 1.0.50 and 1.0.55 fail the live test |
-| Paseo host | 0.19.x (locked helpers 0.19.1), 0.17.1 and 0.16.2              | Anything matching `>=0.16.0`; above 0.19.x with a one-time warning | Below 0.16.0 (Paseo refuses to load the plugin)    |
+| Component  | Verified                                                                          | Accepted                                                           | Rejected                                           |
+| ---------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------- |
+| Grok Build | 1.0.60 – 1.0.112 (live tests pass on 1.0.60, 1.0.85, 1.0.97, 1.0.106 and 1.0.112) | Newer releases and pre-releases, with a one-time warning           | Below 1.0.60; 1.0.50 and 1.0.55 fail the live test |
+| Paseo host | 0.21.x (locked helpers 0.21.1), 0.20.3, 0.19.1, 0.18.1, 0.17.1 and 0.16.2         | Anything matching `>=0.16.0`; above 0.21.x with a one-time warning | Below 0.16.0 (Paseo refuses to load the plugin)    |
 
 `src/versions.ts` holds the policy (`GROK_MIN_VERSION`, `GROK_TESTED_VERSION`, `PASEO_MIN_VERSION`, `PASEO_TESTED_VERSION`). Grok Build ships every release as a patch release, so only releases up to `GROK_TESTED_VERSION` exactly count as verified; for Paseo the whole tested minor line does. `paseo-plugin.json` holds the requirement Paseo enforces itself, and `tests/versions.test.ts` checks that it and the pinned `@getpaseo/*` packages match the constants.
 
-The live tests run the released Paseo server at the locked helper version. Run against the 0.17.1 and 0.16.2 servers with the 0.19.1 helpers, they pass too.
+The live tests run the released Paseo server at the locked helper version. Run against the 0.20.3, 0.19.1, 0.18.1, 0.17.1 and 0.16.2 servers with the 0.21.1 helpers, they pass too. To run them against another server, alias `@getpaseo/server` to that release's `dist/server/server/exports.js` in a local Vitest config (`resolve.alias`); the plugin keeps its own pinned helpers.
 
 Two changes in Paseo 0.19 needed bridge changes:
 - Paseo's ACP helpers no longer attach metadata to an agent's own `session/new`, which the bridge used to tell it apart from a catalog request. The provider now adds that metadata itself (`SESSION_OPEN_META`); without it, a session created in Paseo got a local catalog session and every prompt failed.
