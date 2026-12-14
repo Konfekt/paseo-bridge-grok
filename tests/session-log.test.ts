@@ -73,6 +73,20 @@ describe("GrokStreamInterceptor.followed", () => {
     expect(warnings).toEqual([]);
   });
 
+  test("starts a missed turn for Grok's hidden prompt without a user message", () => {
+    const { interceptor, signals } = setup();
+    const hidden = update(0, "user_message_chunk", "<system-reminder>done</system-reminder>");
+    const params = hidden["params"] as { update: Record<string, unknown> };
+    params.update["_meta"] = { promptIndex: 1, hideFromScrollback: true, syntheticPrompt: true };
+    interceptor.followed(hidden);
+    interceptor.followed(update(1, "agent_message_chunk", "reply", "task-completed-1"));
+    expect(signals[1]).toEqual({
+      type: "turn.started",
+      nativeSessionId: "s1",
+      turnId: "grok-turn:task-completed-1",
+    });
+  });
+
   test("turns a missed turn into a Paseo turn with its prompt, once noticed", () => {
     const { interceptor, signals, warnings } = setup();
     expect(interceptor.startsLoggedTurn(update(1, "agent_thought_chunk", "t"))).toBe(true);

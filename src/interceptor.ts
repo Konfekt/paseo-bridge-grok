@@ -46,6 +46,11 @@ export const CATALOG_SESSION_PREFIX = "paseo-bridge-grok-catalog-";
 export const SESSION_OPEN_META = { _paseo: {} };
 
 const CHUNK_KINDS = new Set(["agent_message_chunk", "agent_thought_chunk", "user_message_chunk"]);
+/**
+ * Prompts Grok writes itself, such as background task reminders, and hides from its transcript.
+ * Its queue notifications carry no hidden flag, so only their text tells them apart.
+ */
+const HIDDEN_PROMPT = /^<(?:system-reminder>|monitor-event[\s>])/;
 /** How many delivered update keys to remember for matching the session log against. */
 const SEEN_LIMIT = 10_000;
 
@@ -268,11 +273,12 @@ export class GrokStreamInterceptor {
     const update = record(params["update"]);
     if (update["sessionUpdate"] === "user_message_chunk") {
       // Grok does not stream a prompt's user message to the other clients, so whether
-      // the turn was missed shows only with its first reply.
+      // the turn was missed shows only with its first reply. Grok's hidden prompts get none.
       const eventId = text(record(params["_meta"])["eventId"]) ?? key;
-      this.loggedUser = seen
-        ? null
-        : { id: `grok-user-log:${eventId}`, text: normalize(promptText([update["content"]])) };
+      this.loggedUser =
+        seen || record(update["_meta"])["hideFromScrollback"] === true
+          ? null
+          : { id: `grok-user-log:${eventId}`, text: normalize(promptText([update["content"]])) };
       return [];
     }
     if (seen) {
@@ -462,7 +468,9 @@ export class GrokStreamInterceptor {
         type: "turn.started",
         nativeSessionId: native,
         turnId,
-        ...(userText && (params["runningKind"] ?? "prompt") === "prompt"
+        ...(userText &&
+        !HIDDEN_PROMPT.test(userText) &&
+        (params["runningKind"] ?? "prompt") === "prompt"
           ? { userMessage: { id: `grok-user-live:${running}`, text: userText } }
           : {}),
       });

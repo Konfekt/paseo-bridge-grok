@@ -185,6 +185,22 @@ describe("GrokStreamInterceptor", () => {
     expect(interceptor.foreignTurn).toBeNull();
   });
 
+  test("reports a turn Grok starts for its own reminder without a user message", () => {
+    const { interceptor, signals } = setup();
+    load(interceptor);
+    interceptor.inbound(
+      vendor("_x.ai/queue/changed", {
+        runningPromptId: "task-completed-1",
+        runningText:
+          '<system-reminder>\nBackground task "1" completed (exit code: 0).\n</system-reminder>',
+        runningKind: "prompt",
+      }),
+    );
+    expect(signals).toEqual([
+      { type: "turn.started", nativeSessionId: "native-1", turnId: "grok-turn:task-completed-1" },
+    ]);
+  });
+
   test("ends a foreign turn when Grok's session index reports the session idle", () => {
     const { interceptor, signals } = setup();
     load(interceptor);
