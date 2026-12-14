@@ -50,8 +50,11 @@ export async function startLive(
   };
   const paseoVersion = dependencies["@getpaseo/server"];
   if (!paseoVersion) throw new Error("Missing @getpaseo/server dependency");
+  // Paseo before 0.21.2 serves `/public` from `staticDir` and does not start without it.
+  const legacyConfig = { staticDir: root };
   const daemon = await createPaseoDaemon(
     {
+      ...legacyConfig,
       listen: "127.0.0.1:0",
       paseoHome,
       daemonVersion: paseoVersion,
@@ -59,7 +62,6 @@ export async function startLive(
       hostnames: true,
       mcpEnabled: false,
       browserToolsEnabled: false,
-      staticDir: root,
       mcpDebug: false,
       agentClients: {},
       agentStoragePath: join(paseoHome, "agents"),

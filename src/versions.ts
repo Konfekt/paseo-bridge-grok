@@ -6,7 +6,7 @@ export const GROK_TESTED_VERSION = "1.0.112";
 /** Oldest Paseo host the manifest admits (`paseo-plugin.json`). */
 export const PASEO_MIN_VERSION = "0.16.0";
 /** Newest verified Paseo host; patch releases of this minor line count as verified too. */
-export const PASEO_TESTED_VERSION = "0.21.1";
+export const PASEO_TESTED_VERSION = "0.21.3";
 
 /**
  * `verified`: within the tested range. `tentative`: newer than the tested range, or a
