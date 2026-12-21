@@ -2,11 +2,11 @@
 export const GROK_MIN_VERSION = "1.0.60";
 /** Newest verified Grok Build release. Grok Build ships every release as a patch, so only
  * releases up to this exact version count as verified. */
-export const GROK_TESTED_VERSION = "1.0.112";
+export const GROK_TESTED_VERSION = "1.0.116";
 /** Oldest Paseo host the manifest admits (`paseo-plugin.json`). */
 export const PASEO_MIN_VERSION = "0.16.0";
 /** Newest verified Paseo host; patch releases of this minor line count as verified too. */
-export const PASEO_TESTED_VERSION = "0.21.3";
+export const PASEO_TESTED_VERSION = "0.22.2";
 
 /**
  * `verified`: within the tested range. `tentative`: newer than the tested range, or a
