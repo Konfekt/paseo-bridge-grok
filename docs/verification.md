@@ -4,10 +4,10 @@ What the automated checks cover, which releases they ran against, and what to ch
 
 ## Supported versions
 
-| Component  | Verified                                                                          | Accepted                                                           | Rejected                                           |
-| ---------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------- |
+| Component  | Verified                                                                                   | Accepted                                                           | Rejected                                           |
+| ---------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ | -------------------------------------------------- |
 | Grok Build | 1.0.60 – 1.0.116 (live tests pass on 1.0.60, 1.0.85, 1.0.97, 1.0.106, 1.0.112 and 1.0.116) | Newer releases and pre-releases, with a one-time warning           | Below 1.0.60; 1.0.50 and 1.0.55 fail the live test |
-| Paseo host | 0.22.x (locked helpers 0.22.2), 0.21.3, 0.20.3, 0.19.1, 0.18.1, 0.17.1 and 0.16.2         | Anything matching `>=0.16.0`; above 0.22.x with a one-time warning | Below 0.16.0 (Paseo refuses to load the plugin)    |
+| Paseo host | 0.22.x (locked helpers 0.22.2), 0.21.3, 0.20.3, 0.19.1, 0.18.1, 0.17.1 and 0.16.2          | Anything matching `>=0.16.0`; above 0.22.x with a one-time warning | Below 0.16.0 (Paseo refuses to load the plugin)    |
 
 `src/versions.ts` holds the policy (`GROK_MIN_VERSION`, `GROK_TESTED_VERSION`, `PASEO_MIN_VERSION`, `PASEO_TESTED_VERSION`). Grok Build ships every release as a patch release, so only releases up to `GROK_TESTED_VERSION` exactly count as verified; for Paseo the whole tested minor line does. `paseo-plugin.json` holds the requirement Paseo enforces itself, and `tests/versions.test.ts` checks that it and the pinned `@getpaseo/*` packages match the constants.
 

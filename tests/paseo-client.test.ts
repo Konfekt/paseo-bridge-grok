@@ -16,7 +16,7 @@ test("connects through the owner endpoint, or the listen address with the legacy
     connection: "127.0.0.1:6767",
   });
   const token = "a".repeat(43);
-  writeFileSync(join(home, "local-credential"), token + "\n");
+  writeFileSync(join(home, "local-credential"), `${token}\n`);
   expect(paseoHostTarget({ listen: "127.0.0.1:6767" }, home)).toEqual({
     connection: "127.0.0.1:6767",
     legacyLocalCredential: token,
