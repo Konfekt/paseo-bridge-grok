@@ -111,6 +111,9 @@ test.skipIf(!grok)(
       // Discovery loads a stored agent again, so terminal turns keep reaching Paseo.
       await daemon.agentManager.closeAgent(agentId);
       expect(daemon.agentManager.getAgent(agentId) ?? null).toBeNull();
+      // Paseo 0.23 serves a closed agent's commands from its cache without loading it;
+      // discovery reloads it because Paseo stores it as closed.
+      expect((await connected.fetchAgent(agentId))?.agent?.status).toBe("closed");
       await expect
         .poll(() => daemon.agentManager.getAgent(agentId) ?? null, { timeout: 15_000 })
         .not.toBeNull();

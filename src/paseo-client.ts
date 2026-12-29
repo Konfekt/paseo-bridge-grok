@@ -163,8 +163,17 @@ export async function connectPaseoHost(
           return agent;
         },
         async load(agentId) {
-          // Listing commands starts a stored agent's session on every supported host; since
-          // Paseo 0.19 a timeline read is served from host-stored history without loading it.
+          // Paseo 0.23 answers a command listing from cached commands without loading a stored
+          // agent. An agent whose runtime is gone is stored as closed, and refreshing a closed
+          // agent loads it on every supported host. Refreshing a loaded agent would reload its
+          // session and interrupt a running turn, so loaded agents keep the command listing,
+          // which leaves them as they are.
+          const agent = (await client.fetchAgent(agentId))?.agent;
+          if (!agent || agent.archivedAt) return;
+          if (agent.status === "closed") {
+            await client.refreshAgent(agentId);
+            return;
+          }
           const { error } = await client.listCommands(agentId);
           if (error) throw new Error(error);
         },
