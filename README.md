@@ -48,14 +48,17 @@ Grok Build can run one shared background process per Grok home, the _leader_ (`$
    grok --leader
    ```
 
-   or make it the default in `~/.grok/config.toml` (or with `GROK_SHARED_DAEMON=1`), which is equivalent to `--leader` in every window:
+   or make it the default for every window in `~/.grok/config.toml`:
 
    ```toml
+   [cli]
+   use_leader = true
+
    [features]
    shared_daemon = true
    ```
 
-   Grok applies `shared_daemon` only to windows signed in with a Grok account, not those on `XAI_API_KEY` or a custom model. `[cli] use_leader = false` overrides it, and `--no-leader` keeps one window out. A window joins the leader only with the same model route, starting model, `GROK_CONFIG_PATH` and environment; otherwise it silently runs on its own. Start the Paseo daemon from the same environment as your terminals, or start a terminal before Paseo opens the session.
+   Grok Build 1.x reads only `[cli] use_leader`; `[features] shared_daemon` (or `GROK_SHARED_DAEMON=1`) has no effect there. Builds with Grok's background service (the daemon route) read only `shared_daemon`, and only for windows signed in with a Grok account, not those on `XAI_API_KEY` or a custom model; there `[cli] use_leader = false` overrides it, and `--no-leader` keeps one window out. A window joins the leader only with the same model route, starting model, `GROK_CONFIG_PATH` and environment; otherwise it silently runs on its own. Start the Paseo daemon from the same environment as your terminals, or start a terminal before Paseo opens the session.
 
    A window that does not run on the leader still works on its own and its sessions are still imported. Paseo follows its turns from Grok's session log, but messages from Paseo run in a copy of the session that the window does not see; see [Troubleshooting](#troubleshooting).
 
@@ -158,7 +161,7 @@ Limits of the bridge commands:
 - **Grok Terminal is `unavailable`.** `paseo provider ls` shows the reason. _Executable not found_: install Grok Build or set `command` as above. _Grok Build 1.0.60 or newer is required_: run `grok update`.
 - **Nothing is imported.** Send a first prompt: Grok does not list a session before it has a message. Check `paseo plugin ls` (status `running`), that `pluginsEnabled` is `true`, and `paseo plugin logs paseo-bridge-grok`. The session must be in the Grok home that Paseo uses (`GROK_HOME`, default `~/.grok`) and active in the last 24 hours.
 - **Paseo warns that another Grok process writes the session.** The terminal is not on the leader. Paseo then follows that terminal's turns (reasoning, replies and tool calls) from Grok's session log with about two seconds of delay, but messages sent from Paseo run in a separate Grok process that the terminal does not see. Close the terminal and resume the session with `grok --leader` (or `grok --leader -r <session>`) to share it live in both directions.
-- **`shared_daemon = true` does not share.** Grok applies it only to windows signed in with a Grok account, and a window joins the leader's daemon only with the same model route, starting model, `GROK_CONFIG_PATH` and environment as the leader. Type `/bridge` in Paseo and compare: the leader socket and Grok home must match the terminal's, and a growing count of followed entries means the window runs on its own. `grok leader list` shows the Grok windows on the leader, and `features.shared_daemon` and `cli.use_leader` in `$GROK_HOME/config.toml` (or the file `GROK_CONFIG_PATH` names) show whether the terminal opts in. Restart the terminal from the Paseo daemon's environment, or run `grok leader kill` and start the terminal first so the leader takes its environment.
+- **`shared_daemon = true` does not share.** Grok Build 1.x ignores it; set `[cli] use_leader = true` or start the terminal with `--leader`. Builds with the daemon route apply it only to windows signed in with a Grok account, and a window joins the leader's daemon only with the same model route, starting model, `GROK_CONFIG_PATH` and environment as the leader. Type `/bridge` in Paseo and compare: the leader socket and Grok home must match the terminal's, and a growing count of followed entries means the window runs on its own. `grok leader list` shows the Grok windows on the leader, and `features.shared_daemon` and `cli.use_leader` in `$GROK_HOME/config.toml` (or the file `GROK_CONFIG_PATH` names) show whether the terminal opts in. Restart the terminal from the Paseo daemon's environment, or run `grok leader kill` and start the terminal first so the leader takes its environment.
 - **Paseo shows only the first prompt of a session.** Type `/bridge` in Paseo. A missing session log means Grok keeps that session where the bridge cannot follow it; otherwise update the plugin, and reopen the agent so the new provider code loads.
 - **The leader refuses to start under a sandbox profile.** Run Grok without the sandbox, or accept separate sessions.
 - **Grok asks to sign in from Paseo.** Paseo creates new sessions as the daemon's user with the provider environment; sign in with `grok login` as that user and the same `GROK_HOME`.
