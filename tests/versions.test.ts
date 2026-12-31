@@ -25,13 +25,11 @@ test("Grok Build 1.0.30 is accepted and 1.0.29 is rejected", () => {
 });
 
 test("Paseo's tested minor line is verified and newer lines are tentative", () => {
-  expect(paseoSupport("0.16.0")).toBe("verified");
-  expect(paseoSupport("0.21.1")).toBe("verified");
-  expect(paseoSupport("0.21.9")).toBe("verified");
+  expect(paseoSupport("0.22.0")).toBe("verified");
   expect(paseoSupport("0.22.4")).toBe("verified");
   expect(paseoSupport("0.23.2")).toBe("verified");
   expect(paseoSupport("0.24.0")).toBe("tentative");
-  expect(paseoSupport("0.15.9")).toBe("unsupported");
+  expect(paseoSupport("0.21.9")).toBe("unsupported");
 });
 
 test("parses grok --version output", () => {
