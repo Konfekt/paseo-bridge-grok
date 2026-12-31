@@ -19,6 +19,11 @@ test("Grok releases are verified up to the tested one and tentative beyond", () 
   expect(grokSupport("nonsense")).toBe("unsupported");
 });
 
+test("Grok Build 1.0.38 is accepted and 1.0.37 is rejected", () => {
+  expect(grokSupport("1.0.38")).toBe("verified");
+  expect(grokSupport("1.0.37")).toBe("unsupported");
+});
+
 test("Paseo's tested minor line is verified and newer lines are tentative", () => {
   expect(paseoSupport("0.16.0")).toBe("verified");
   expect(paseoSupport("0.21.1")).toBe("verified");
