@@ -1,5 +1,5 @@
 /** Oldest Grok Build release this bridge accepts; older releases are rejected. */
-export const GROK_MIN_VERSION = "1.0.45";
+export const GROK_MIN_VERSION = "1.0.30";
 /** Newest verified Grok Build release. Grok Build ships every release as a patch, so only
  * releases up to this exact version count as verified. */
 export const GROK_TESTED_VERSION = "1.0.122";
