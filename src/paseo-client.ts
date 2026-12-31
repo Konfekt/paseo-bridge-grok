@@ -11,6 +11,7 @@ import {
 } from "../node_modules/@getpaseo/server/dist/server/server/pid-lock.js";
 import type { AttachedAgent, DiscoveryClient } from "./discovery.js";
 import { PROVIDER_ID } from "./ids.js";
+import { cachesCommands, isAgentOpen, markRefreshed } from "./open-agents.js";
 import {
   importIntoSessionWorkspace,
   sessionWorkspaceTitle,
@@ -164,18 +165,26 @@ export async function connectPaseoHost(
         },
         async load(agentId) {
           // Paseo 0.23 answers a command listing from cached commands without loading a stored
-          // agent. An agent whose runtime is gone is stored as closed, and refreshing a closed
-          // agent loads it on every supported host. Refreshing a loaded agent would reload its
-          // session and interrupt a running turn, so loaded agents keep the command listing,
-          // which leaves them as they are.
+          // agent, and after an unclean stop it can store an unloaded agent as idle or failed,
+          // not only as closed. An agent this plugin has not opened in this daemon run is not
+          // loaded, so refreshing it loads it. Refreshing a loaded agent would reload its
+          // session and interrupt a running turn, so opened agents keep the command listing,
+          // which leaves them as they are. An agent that did not open is refreshed once.
           const agent = (await client.fetchAgent(agentId))?.agent;
           if (!agent || agent.archivedAt) return;
-          if (agent.status === "closed") {
-            await client.refreshAgent(agentId);
+          // Older hosts load a stored agent when its commands are listed, so they keep that.
+          if (
+            agent.status !== "closed" &&
+            (isAgentOpen(agentId) || !cachesCommands(client.getLastServerInfoMessage()?.version))
+          ) {
+            const { error } = await client.listCommands(agentId);
+            if (error) throw new Error(error);
             return;
           }
-          const { error } = await client.listCommands(agentId);
-          if (error) throw new Error(error);
+          if (agent.status === "closed" || !markRefreshed(agentId)) {
+            await client.refreshAgent(agentId);
+          }
+          return;
         },
       },
     };
