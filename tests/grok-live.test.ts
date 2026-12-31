@@ -111,6 +111,9 @@ test.skipIf(!grok)(
       // Discovery loads a stored agent again, so terminal turns keep reaching Paseo.
       await daemon.agentManager.closeAgent(agentId);
       expect(daemon.agentManager.getAgent(agentId) ?? null).toBeNull();
+      // Paseo 0.23 serves a closed agent's commands from its cache without loading it;
+      // discovery reloads it because Paseo stores it as closed.
+      expect((await connected.fetchAgent(agentId))?.agent?.status).toBe("closed");
       await expect
         .poll(() => daemon.agentManager.getAgent(agentId) ?? null, { timeout: 15_000 })
         .not.toBeNull();
@@ -122,6 +125,17 @@ test.skipIf(!grok)(
         .poll(() => daemon.agentManager.getAgent(agentId)?.activeTurnId, { timeout: 15_000 })
         .toMatch(/^grok-turn:/);
       await reloaded;
+
+      // After an unclean daemon stop, Paseo can keep an unloaded agent stored as idle.
+      await daemon.agentManager.closeAgent(agentId);
+      const record = await daemon.agentStorage.get(agentId);
+      if (!record) throw new Error("Agent record missing");
+      await daemon.agentStorage.upsert({ ...record, lastStatus: "idle" });
+      expect(daemon.agentManager.getAgent(agentId) ?? null).toBeNull();
+      expect((await connected.fetchAgent(agentId))?.agent?.status).toBe("idle");
+      await expect
+        .poll(() => daemon.agentManager.getAgent(agentId) ?? null, { timeout: 15_000 })
+        .not.toBeNull();
 
       // Catalog requests answer from Grok's model list; no extra Grok session was created.
       const stored = await readdir(join(grokHome, "sessions"), { recursive: true });
