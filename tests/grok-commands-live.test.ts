@@ -66,9 +66,17 @@ test.skipIf(!grok)(
         sessionId,
         prompt: [{ type: "text", text: "next step" }],
       });
-      const next = JSON.stringify(
-        model.requests.filter((request) => JSON.stringify(request).includes("next step")),
-      );
+      // Some releases' system prompts say "next step", so match the prompt itself.
+      const isNextStep = (request: Record<string, unknown>) =>
+        Array.isArray(request["messages"]) &&
+        (request["messages"] as { role?: unknown; content?: unknown }[]).some(
+          (message) =>
+            message.role === "user" &&
+            typeof message.content === "string" &&
+            message.content.includes("<user_query>\nnext step\n</user_query>"),
+        );
+      const next = JSON.stringify(model.requests.filter(isNextStep));
+      expect(next).toContain("next step");
       expect(next).not.toContain("which colour did I name?");
 
       await expect.poll(() => live.activeTurn(agentId), { timeout: 15_000 }).toBeNull();

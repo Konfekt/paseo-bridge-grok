@@ -17,8 +17,8 @@ Grok Build can run one shared background process per Grok home, the _leader_ (`$
 
 ## Requirements
 
-- **Paseo 0.16.0 or newer** on the machine that runs Grok Build. Verified: 0.16.2, 0.17.1, 0.18.1, 0.19.1, 0.20.3, 0.21.3, 0.22.4 and 0.23.2. Newer releases are accepted tentatively and log a one-time warning (`Paseo host ... is newer than the tested range ...; continuing tentatively`).
-- **Grok Build 1.0.60 or newer.** Verified: 1.0.60 through 1.0.122. Newer releases are accepted tentatively with a one-time warning; older releases are rejected with a clear message (1.0.55 and earlier lack what discovery needs).
+- **Paseo 0.22.0 or newer** on the machine that runs Grok Build. Verified: 0.22.4 and 0.23.2. Newer releases are accepted tentatively and log a one-time warning (`Paseo host ... is newer than the tested range ...; continuing tentatively`).
+- **Grok Build 1.0.30 or newer.** Verified: 1.0.30 through 1.0.122. Newer releases are accepted tentatively with a one-time warning; older releases are rejected with a clear message.
 - Node.js 22 or newer and pnpm, which Paseo uses to build the plugin.
 - Linux. macOS should work the same way but has not been tested; Windows has not been tested.
 
@@ -155,7 +155,7 @@ Limits of the bridge commands:
 
 ## Troubleshooting
 
-- **Grok Terminal is `unavailable`.** `paseo provider ls` shows the reason. _Executable not found_: install Grok Build or set `command` as above. _Grok Build 1.0.60 or newer is required_: run `grok update`.
+- **Grok Terminal is `unavailable`.** `paseo provider ls` shows the reason. _Executable not found_: install Grok Build or set `command` as above. _Grok Build 1.0.30 or newer is required_: run `grok update`.
 - **Nothing is imported.** Send a first prompt: Grok does not list a session before it has a message. Check `paseo plugin ls` (status `running`), that `pluginsEnabled` is `true`, and `paseo plugin logs paseo-bridge-grok`. The session must be in the Grok home that Paseo uses (`GROK_HOME`, default `~/.grok`) and active in the last 24 hours.
 - **Paseo warns that another Grok process writes the session.** The terminal is not on the leader. Paseo then follows that terminal's turns (reasoning, replies and tool calls) from Grok's session log with about two seconds of delay, but messages sent from Paseo run in a separate Grok process that the terminal does not see. Close the terminal and resume the session with `grok --leader` (or `grok --leader -r <session>`) to share it live in both directions.
 - **`shared_daemon = true` does not share.** Grok applies it only to windows signed in with a Grok account, and a window joins the leader's daemon only with the same model route, starting model, `GROK_CONFIG_PATH` and environment as the leader. Type `/bridge` in Paseo and compare: the leader socket and Grok home must match the terminal's, and a growing count of followed entries means the window runs on its own. `grok leader list` shows the Grok windows on the leader, and `features.shared_daemon` and `cli.use_leader` in `$GROK_HOME/config.toml` (or the file `GROK_CONFIG_PATH` names) show whether the terminal opts in. Restart the terminal from the Paseo daemon's environment, or run `grok leader kill` and start the terminal first so the leader takes its environment.

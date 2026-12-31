@@ -4,18 +4,18 @@ What the automated checks cover, which releases they ran against, and what to ch
 
 ## Supported versions
 
-| Component  | Verified                                                                                            | Accepted                                                           | Rejected                                           |
-| ---------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------- |
-| Grok Build | 1.0.60 – 1.0.122 (live tests pass on 1.0.60, 1.0.85, 1.0.97, 1.0.106, 1.0.112, 1.0.116 and 1.0.122) | Newer releases and pre-releases, with a one-time warning           | Below 1.0.60; 1.0.50 and 1.0.55 fail the live test |
-| Paseo host | 0.23.x (locked helpers 0.23.2), 0.22.4, 0.21.3, 0.20.3, 0.19.1, 0.18.1, 0.17.1 and 0.16.2           | Anything matching `>=0.16.0`; above 0.23.x with a one-time warning | Below 0.16.0 (Paseo refuses to load the plugin)    |
+| Component  | Verified                                                                                                                                                                                    | Accepted                                                           | Rejected                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------- |
+| Grok Build | 1.0.30 – 1.0.122 (live tests pass on 1.0.30, 1.0.33, 1.0.36, 1.0.37, 1.0.38, 1.0.39, 1.0.42, 1.0.45, 1.0.46, 1.0.50, 1.0.55, 1.0.60, 1.0.85, 1.0.97, 1.0.106, 1.0.112, 1.0.116 and 1.0.122) | Newer releases and pre-releases, with a one-time warning           | Below 1.0.30                                    |
+| Paseo host | 0.23.x (locked helpers 0.23.2) and 0.22.4                                                                                                                                                   | Anything matching `>=0.22.0`; above 0.23.x with a one-time warning | Below 0.22.0 (Paseo refuses to load the plugin) |
 
 `src/versions.ts` holds the policy (`GROK_MIN_VERSION`, `GROK_TESTED_VERSION`, `PASEO_MIN_VERSION`, `PASEO_TESTED_VERSION`). Grok Build ships every release as a patch release, so only releases up to `GROK_TESTED_VERSION` exactly count as verified; for Paseo the whole tested minor line does. `paseo-plugin.json` holds the requirement Paseo enforces itself, and `tests/versions.test.ts` checks that it and the pinned `@getpaseo/*` packages match the constants.
 
-The live tests run the released Paseo server at the locked helper version. Run against the 0.20.3, 0.19.1, 0.18.1, 0.17.1 and 0.16.2 servers with the 0.21.3 helpers, they pass too. To run them against another server, alias `@getpaseo/server` to that release's `dist/server/server/exports.js` in a local Vitest config (`resolve.alias`); the plugin keeps its own pinned helpers.
+The live tests run the released Paseo server at the locked helper version. Run against the 0.22.4 server with the 0.23.2 helpers, they pass too. To run them against another server, alias `@getpaseo/server` to that release's `dist/server/server/exports.js` in a local Vitest config (`resolve.alias`); the plugin keeps its own pinned helpers.
 
-Two changes in Paseo 0.19 needed bridge changes:
-- Paseo's ACP helpers no longer attach metadata to an agent's own `session/new`, which the bridge used to tell it apart from a catalog request. The provider now adds that metadata itself (`SESSION_OPEN_META`); without it, a session created in Paseo got a local catalog session and every prompt failed.
-- Paseo keeps chat history itself and serves a timeline read without starting the agent's provider session. Discovery loaded a stored agent by listing its commands, which started the session on every supported host until Paseo 0.23. Paseo 0.23 answers a command listing from cached commands without loading the agent, so discovery refreshes an agent that Paseo stores as closed, which loads it on every supported host, and lists commands only for agents that are not closed, which leaves a loaded agent as it is.
+Paseo's ACP helpers do not attach metadata to an agent's own `session/new`, so the provider adds that metadata itself (`SESSION_OPEN_META`) to tell it apart from a catalog request.
+
+Paseo keeps chat history itself and serves a timeline read without starting the agent's provider session. Paseo 0.22 loads a stored agent when its commands are listed. Paseo 0.23 answers a command listing from cached commands without loading the agent, so discovery refreshes an agent that is not open to load it, and lists commands for open agents, which leaves them as they are.
 
 The bridge rejects an unsupported Grok release twice: the provider status reports it (`grok --version`), and the ACP `initialize` answer is turned into an error naming the requirement, in case the configured binary and a running leader differ.
 
@@ -58,16 +58,15 @@ The tests are skipped when no `grok` executable is found. `pnpm package:smoke` r
 
 ## Manual end-to-end check
 
-Run with a real `grok --leader` TUI in tmux, the same fake-model Grok home and standalone Paseo daemons started with the official `@getpaseo/cli` (0.16.0, 0.16.2 and 0.17.0):
+Run with a real `grok --leader` TUI in tmux, the same fake-model Grok home and standalone Paseo daemons started with the official `@getpaseo/cli`:
 - `paseo plugin install <checkout>`; `paseo provider ls` lists **Grok Terminal** as available.
 - A prompt typed in the TUI is imported, titled, and shown by `paseo logs`.
 - `paseo send` runs in the session and the TUI shows the prompt and reply.
 - A later TUI prompt appears live in `paseo logs`; Grok's generated title is copied to the agent.
 - `paseo run --provider grok-terminal` creates a new session on the leader, which discovery does not import a second time.
 - After `paseo daemon stop`, the TUI keeps working in the session.
-- Under 0.17.0 the plugin logs the tentative-host warning and works the same.
-- With `[features] shared_daemon = true` and a plain `grok` TUI (0.17.1 daemon), later prompts with reasoning and replies appear in `paseo logs`, and `/bridge` lists the session log with its followed entries.
-- Slash commands through `paseo send` (0.16.2 and 0.17.0 daemons): `/help`, `/btw` (also with `--behavior steer` during a TUI turn, which keeps running), `/model` and a rejected `/theme`; the TUI shows model changes.
+- With `[features] shared_daemon = true` and a plain `grok` TUI, later prompts with reasoning and replies appear in `paseo logs`, and `/bridge` lists the session log with its followed entries.
+- Slash commands through `paseo send`: `/help`, `/btw` (also with `--behavior steer` during a TUI turn, which keeps running), `/model` and a rejected `/theme`; the TUI shows model changes.
 
 ## Unit tests
 

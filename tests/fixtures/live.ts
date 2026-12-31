@@ -50,11 +50,8 @@ export async function startLive(
   };
   const paseoVersion = dependencies["@getpaseo/server"];
   if (!paseoVersion) throw new Error("Missing @getpaseo/server dependency");
-  // Paseo before 0.21.2 serves `/public` from `staticDir` and does not start without it.
-  const legacyConfig = { staticDir: root };
   const daemon = await createPaseoDaemon(
     {
-      ...legacyConfig,
       listen: "127.0.0.1:0",
       paseoHome,
       daemonVersion: paseoVersion,
@@ -102,6 +99,8 @@ export async function startLive(
     await daemon.start();
     const address = daemon.getListenTarget();
     if (address?.type !== "tcp") throw new Error("No bound Paseo listener");
+    const ownerEndpoint = daemon.getOwnerEndpoint();
+    if (!ownerEndpoint) throw new Error("No Paseo owner endpoint");
     await writeFile(
       join(paseoHome, "paseo.pid"),
       JSON.stringify({
@@ -110,6 +109,7 @@ export async function startLive(
         hostname: hostname(),
         uid: process.getuid?.() ?? 0,
         listen: `127.0.0.1:${address.port}`,
+        ownerEndpoint,
       }),
     );
     client = createHostClient(`127.0.0.1:${address.port}`, {

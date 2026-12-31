@@ -1,6 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { createHostClient } from "@getpaseo/client/node";
 // FALLBACK: Paseo's daemon-control export pulls createRequire(import.meta.url)
 // into its CommonJS plugin bundle. Import the pinned owning modules until that export is bundle-safe.
@@ -31,33 +29,16 @@ interface PaseoHostConnection {
   close(): Promise<void>;
 }
 
-/** How to reach the local Paseo daemon: its private owner endpoint, else the listener. */
-export function paseoHostTarget(
-  instance: { listen: string | null; ownerEndpoint?: string },
-  paseoHome: string,
-): { connection: string; legacyLocalCredential?: string } | null {
+/** How to reach the local Paseo daemon through its private owner endpoint. */
+export function paseoHostTarget(instance: { ownerEndpoint?: string }): string | null {
   const owner = instance.ownerEndpoint;
-  if (owner) return { connection: owner.startsWith("\\\\.\\pipe\\") ? owner : `unix://${owner}` };
-  if (!instance.listen) return null;
-  const credential = readLegacyLocalCredential(paseoHome);
-  return credential
-    ? { connection: instance.listen, legacyLocalCredential: credential }
-    : { connection: instance.listen };
-}
-
-function readLegacyLocalCredential(paseoHome: string): string | undefined {
-  try {
-    const token = readFileSync(join(paseoHome, "local-credential"), "utf8").trim();
-    return /^[A-Za-z0-9_-]{43}$/.test(token) ? token : undefined;
-  } catch {
-    return undefined;
-  }
+  if (!owner) return null;
+  return owner.startsWith("\\\\.\\pipe\\") ? owner : `unix://${owner}`;
 }
 
 /**
- * Connect to the Paseo daemon of `home` the way Paseo's CLI does: its address comes from
- * `paseo.pid`: the owner endpoint of Paseo 0.22 and newer, else any TCP or Unix-socket listener
- * with the local credential file, so no password is configured.
+ * Connect to the Paseo daemon of `home` the way Paseo's CLI does, through the owner endpoint
+ * recorded in `paseo.pid`, so no password is configured.
  */
 export async function connectPaseoHost(
   home?: string,
@@ -69,14 +50,11 @@ export async function connectPaseoHost(
   signal?.throwIfAborted();
   if (!instance || !isPidLockOwnerRunning(instance))
     throw new Error(`Paseo is not running for ${paseoHome}`);
-  const target = paseoHostTarget(instance, paseoHome);
+  const target = paseoHostTarget(instance);
   if (!target) throw new Error(`Paseo is not ready for ${paseoHome}`);
-  const client = createHostClient(target.connection, {
+  const client = createHostClient(target, {
     clientId: randomUUID(),
     clientType: "cli",
-    ...(target.legacyLocalCredential
-      ? { legacyLocalCredential: target.legacyLocalCredential }
-      : {}),
     connectTimeoutMs: CONNECTION_TIMEOUT_MS,
     reconnect: { enabled: false },
   });
