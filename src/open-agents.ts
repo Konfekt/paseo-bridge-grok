@@ -1,88 +1,73 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { PLUGIN_ID, PROVIDER_ID } from "./ids.js";
 
 /**
- * Agents of this provider that this plugin has opened and not seen close, on the daemon run
- * that is current now. Paseo's session-open hook runs before the provider session opens, so an
- * agent is listed while it loads. The list is kept in the plugin's data directory, so a plugin
- * reload finds the agents the daemon still has loaded. After a daemon restart the daemon run
- * differs, the saved list is ignored, and an agent missing here is not loaded, even when Paseo
- * still stores it as idle or failed.
+ * "open": this plugin has seen the agent start to open and not seen it close. The session-open
+ * hook runs before the provider session opens, so loading agents are covered.
+ * "refreshed": discovery already refreshed the agent without seeing it open; not repeated until
+ * the agent opens or closes.
+ * Open agents are saved with the daemon run, so a plugin reload keeps them and a new daemon
+ * run starts empty, whatever status Paseo stores for the previous run's agents.
  */
-const opened = new Set<string>();
-/** Agents discovery already refreshed without seeing them open; not refreshed again until they open. */
-const refreshed = new Set<string>();
+const agents = new Map<string, "open" | "refreshed">();
 let file: string | undefined;
 let daemon: string | undefined;
 
-function read(path: string): unknown {
+function read(
+  path: string,
+): { pid?: unknown; startedAt?: unknown; daemon?: unknown; opened?: unknown } | undefined {
   try {
-    return JSON.parse(readFileSync(path, "utf8"));
+    return JSON.parse(readFileSync(path, "utf8")) ?? undefined;
   } catch {
     return undefined;
   }
 }
 
-/** Identify the daemon run from its lock file, which a restart rewrites. */
-function daemonRun(paseoHome: string): string | undefined {
-  const lock = read(join(paseoHome, "paseo.pid")) as
-    | { pid?: unknown; startedAt?: unknown }
-    | undefined;
-  return lock && typeof lock.pid === "number" && typeof lock.startedAt === "string"
-    ? `${lock.pid} ${lock.startedAt}`
-    : undefined;
-}
-
 function save(): void {
-  if (!file || !daemon) return;
+  if (!file) return;
   try {
-    mkdirSync(join(file, ".."), { recursive: true });
-    writeFileSync(`${file}.tmp`, JSON.stringify({ daemon, opened: [...opened] }));
+    mkdirSync(dirname(file), { recursive: true });
+    const opened = [...agents].filter(([, state]) => state === "open").map(([id]) => id);
+    writeFileSync(`${file}.tmp`, JSON.stringify({ daemon, opened }));
     renameSync(`${file}.tmp`, file);
   } catch {
     // Without the saved list, a plugin reload forgets which agents are open.
   }
 }
 
-/** Load the agents opened earlier in this daemon run. Call before registering the hooks. */
 export function restoreOpenAgents(paseoHome: string): void {
+  const lock = read(join(paseoHome, "paseo.pid"));
+  if (!lock) return;
+  // A daemon restart rewrites its lock file with a new start time.
+  daemon = `${lock.pid} ${lock.startedAt}`;
   file = join(paseoHome, "plugin-data", PLUGIN_ID, "open-agents.json");
-  daemon = daemonRun(paseoHome);
-  const saved = read(file) as { daemon?: unknown; opened?: unknown } | undefined;
-  if (!daemon || saved?.daemon !== daemon || !Array.isArray(saved.opened)) return;
-  for (const id of saved.opened) if (typeof id === "string") opened.add(id);
+  const saved = read(file);
+  if (saved?.daemon === daemon && Array.isArray(saved.opened))
+    for (const id of saved.opened) if (typeof id === "string") agents.set(id, "open");
 }
 
-export function noteAgentOpening(provider: string, agentId: string): void {
+export function noteAgent(provider: string, agentId: string, open: boolean): void {
   if (provider !== PROVIDER_ID) return;
-  refreshed.delete(agentId);
-  if (opened.has(agentId)) return;
-  opened.add(agentId);
-  save();
-}
-
-export function noteAgentClosed(provider: string, agentId: string): void {
-  if (provider !== PROVIDER_ID) return;
-  refreshed.delete(agentId);
-  if (opened.delete(agentId)) save();
+  const wasOpen = agents.get(agentId) === "open";
+  if (open) agents.set(agentId, "open");
+  else agents.delete(agentId);
+  if (wasOpen !== open) save();
 }
 
 export function isAgentOpen(agentId: string): boolean {
-  return opened.has(agentId);
+  return agents.get(agentId) === "open";
 }
 
-/** Record that discovery refreshes `agentId`, and report whether it had already done so. */
-export function markRefreshed(agentId: string): boolean {
-  if (refreshed.has(agentId)) return true;
-  refreshed.add(agentId);
-  return false;
+/** Record a refresh of an agent that is not open, and report whether it is the first. */
+export function firstRefresh(agentId: string): boolean {
+  if (agents.has(agentId)) return false;
+  agents.set(agentId, "refreshed");
+  return true;
 }
 
 /** Whether the host answers a command listing of a stored agent from its cache (Paseo 0.23). */
 export function cachesCommands(version: string | null | undefined): boolean {
   const match = /^v?(\d+)\.(\d+)\./.exec(version ?? "");
-  if (!match) return false;
-  const major = Number(match[1]);
-  return major > 0 || Number(match[2]) >= 23;
+  return !!match && (Number(match[1]) > 0 || Number(match[2]) >= 23);
 }

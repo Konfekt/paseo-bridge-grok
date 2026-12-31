@@ -2,7 +2,7 @@ import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { watchDiscovery } from "./discovery.js";
 import { errorMessage } from "./errors.js";
 import { AGENT_ID_ENV, PROVIDER_ID } from "./ids.js";
-import { noteAgentClosed, noteAgentOpening, restoreOpenAgents } from "./open-agents.js";
+import { noteAgent, restoreOpenAgents } from "./open-agents.js";
 import { connectPaseoHost } from "./paseo-client.js";
 import { createGrokProvider } from "./provider.js";
 import { TitleSync } from "./title-sync.js";
@@ -29,13 +29,12 @@ export function registerBridge(server: PluginServerContext): () => Promise<void>
   server.registerProvider(createGrokProvider({ onTitle: titles.update }));
   // The provider learns which Paseo agent a session belongs to from its environment.
   const removeBefore = server.before("agent.session_open", ({ request }) => {
-    // Discovery reloads only agents this process has not opened, whatever status Paseo stores.
-    noteAgentOpening(request.provider, request.agentId);
+    noteAgent(request.provider, request.agentId, true);
     if (request.provider !== PROVIDER_ID) return;
     return { ...request, env: { ...request.env, [AGENT_ID_ENV]: request.agentId } };
   });
   const removeClosed = server.on("agent.closed", ({ agent }) => {
-    noteAgentClosed(agent.provider, agent.id);
+    noteAgent(agent.provider, agent.id, false);
   });
   // Registration must return before Paseo publishes this provider and accepts connections.
   const discovery = watchDiscovery(

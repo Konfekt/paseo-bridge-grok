@@ -208,17 +208,17 @@ importers:
   .:
     dependencies:
       "@getpaseo/client":
-        specifier: 0.23.0
-        version: 0.23.0
+        specifier: 0.23.2
+        version: 0.23.2
       "@getpaseo/plugin":
-        specifier: 0.23.0
-        version: 0.23.0(@getpaseo/client@0.23.0)(@getpaseo/protocol@0.23.0)(react@19.3.1)(typescript@7.0.2)(zod@4.6.7)
+        specifier: 0.23.2
+        version: 0.23.2(@getpaseo/client@0.23.2)(@getpaseo/protocol@0.23.2)(react@19.3.1)(typescript@7.0.2)(zod@4.6.7)
       "@getpaseo/protocol":
-        specifier: 0.23.0
-        version: 0.23.0
+        specifier: 0.23.2
+        version: 0.23.2
       "@getpaseo/server":
-        specifier: 0.23.0
-        version: 0.23.0(effect@4.0.0-rc.112)(react@19.3.1)
+        specifier: 0.23.2
+        version: 0.23.2(effect@4.0.0-rc.112)(react@19.3.1)
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -733,26 +733,26 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  "@getpaseo/client@0.23.0":
+  "@getpaseo/client@0.23.2":
     resolution:
       {
-        integrity: sha512-AgLFtcCkqU1AZRHD8cabT2CZ+ZnfpAbAKhjFnB2m55RCUaL7hrY8Kf9UNxYw5g1SHnIidUnXWaZW9+LJ9Fi2JA==,
+        integrity: sha512-nZyvYqohJUySbu0Of/Q0a2tjXSDKvP/tXTzFSyGHgOdGL6Mky//5lxZLyKagZM//l3en2UtMSbmqVMvRUBfmqA==,
       }
 
-  "@getpaseo/highlight@0.23.0":
+  "@getpaseo/highlight@0.23.2":
     resolution:
       {
-        integrity: sha512-YqCmF1ulyn9M/ZY+hT2Z2cGuRir5DI672LaCd5Bhz8sCsgsm8Q6a8w8DW/fc8bBAlfwmqAJkB7+rBHnopvFldw==,
+        integrity: sha512-D7zQYt3aHZQqAq65d8B1daiI6ACpL6ZWAagimLkMr4LGkAkhPvbeBNBd5FGzgpE/TWwhyiKZAFgIS6Kbh2fUbw==,
       }
 
-  "@getpaseo/plugin@0.23.0":
+  "@getpaseo/plugin@0.23.2":
     resolution:
       {
-        integrity: sha512-jekzMapkGGQObWuks8TSfYXbBIDvDZATSAY7Y2RvnPtF5EcTvhHglTNFMNbIMrTkkEKzJsDaYvauxD0ja26P4Q==,
+        integrity: sha512-CGO5//nBKZ8re75DErRC+vyEWf1oukU52N9iPNHRjl7NnReB86v6dt0mvxoH9dVMmC8CIE0Ns0Qb3dZW3iQ6cg==,
       }
     peerDependencies:
-      "@getpaseo/client": 0.23.0
-      "@getpaseo/protocol": 0.23.0
+      "@getpaseo/client": 0.23.2
+      "@getpaseo/protocol": 0.23.2
       react: ">=19.1.0 <20"
       react-native: ">=0.81.5"
       zod: 4.6.7
@@ -760,22 +760,22 @@ packages:
       react-native:
         optional: true
 
-  "@getpaseo/protocol@0.23.0":
+  "@getpaseo/protocol@0.23.2":
     resolution:
       {
-        integrity: sha512-pQWbszQ699REYZFAnYdDVfh2Inm+o3pC5CH6gR0szoIgvhsnCLIDWkfVw0jh12tUOewJ5Gkn+zwYsyns86S62g==,
+        integrity: sha512-MP+zVAusojlgtlw8h1yiS7sgfgy7eruwsliRzoWs6yW3kdgvVEbTu7dLZuV3AnwCj0SDhmxqEZXjYFZYpInxPg==,
       }
 
-  "@getpaseo/relay@0.23.0":
+  "@getpaseo/relay@0.23.2":
     resolution:
       {
-        integrity: sha512-i0jD2SeTQ8/4K1VUFwHk24TY313xDP2boxEadwt5POdSIcoVWSHMLgmoBb0pWtZu6v4+kYWHTvNs4k5LTXuXbw==,
+        integrity: sha512-WMeZdTOEehiOINx4nhy2srm5BVcAJIBj5MKzshlTtamxrt4nn1PZhez2Jv9dZpBACKMd9ePwijAZbpLHTAvlXA==,
       }
 
-  "@getpaseo/server@0.23.0":
+  "@getpaseo/server@0.23.2":
     resolution:
       {
-        integrity: sha512-qTHjKAsmHfZTVYlbq6UMS5IMP/C9xVqjABbzzo8mA/wO841tMlXDoX5amfFiwfgdSugokZaRIVPlK16LuHI9MQ==,
+        integrity: sha512-wS8XQU/4H+cUZP3ObA0ovUxfPXrEtiUP6KhfGHdvT3LLBr+Ou03QxEuSkPnyuxXJ+125QbQl5Xl/nlDbalYnmg==,
       }
     engines: { node: ">=22.16.0" }
 
@@ -3608,10 +3608,10 @@ snapshots:
   "@esbuild/win32-x64@0.25.12":
     optional: true
 
-  "@getpaseo/client@0.23.0":
+  "@getpaseo/client@0.23.2":
     dependencies:
-      "@getpaseo/protocol": 0.23.0
-      "@getpaseo/relay": 0.23.0
+      "@getpaseo/protocol": 0.23.2
+      "@getpaseo/relay": 0.23.2
       "@noble/curves": 2.4.0
       ws: 8.23.2
       zod: 4.6.7
@@ -3619,15 +3619,15 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  "@getpaseo/highlight@0.23.0":
+  "@getpaseo/highlight@0.23.2":
     dependencies:
       "@pierre/highlights": 0.7.0
 
-  "@getpaseo/plugin@0.23.0(@getpaseo/client@0.23.0)(@getpaseo/protocol@0.23.0)(react@19.3.1)(typescript@5.9.3)(zod@4.6.7)":
+  "@getpaseo/plugin@0.23.2(@getpaseo/client@0.23.2)(@getpaseo/protocol@0.23.2)(react@19.3.1)(typescript@5.9.3)(zod@4.6.7)":
     dependencies:
       "@agentclientprotocol/sdk": 1.4.0(zod@4.6.7)
-      "@getpaseo/client": 0.23.0
-      "@getpaseo/protocol": 0.23.0
+      "@getpaseo/client": 0.23.2
+      "@getpaseo/protocol": 0.23.2
       i18next: 26.3.0(typescript@5.9.3)
       react: 19.3.1
       use-sync-external-store: 1.6.0(react@19.3.1)
@@ -3635,11 +3635,11 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  "@getpaseo/plugin@0.23.0(@getpaseo/client@0.23.0)(@getpaseo/protocol@0.23.0)(react@19.3.1)(typescript@7.0.2)(zod@4.6.7)":
+  "@getpaseo/plugin@0.23.2(@getpaseo/client@0.23.2)(@getpaseo/protocol@0.23.2)(react@19.3.1)(typescript@7.0.2)(zod@4.6.7)":
     dependencies:
       "@agentclientprotocol/sdk": 1.4.0(zod@4.6.7)
-      "@getpaseo/client": 0.23.0
-      "@getpaseo/protocol": 0.23.0
+      "@getpaseo/client": 0.23.2
+      "@getpaseo/protocol": 0.23.2
       i18next: 26.3.0(typescript@7.0.2)
       react: 19.3.1
       use-sync-external-store: 1.6.0(react@19.3.1)
@@ -3647,12 +3647,12 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  "@getpaseo/protocol@0.23.0":
+  "@getpaseo/protocol@0.23.2":
     dependencies:
       semver: 7.8.5
       zod: 4.6.7
 
-  "@getpaseo/relay@0.23.0":
+  "@getpaseo/relay@0.23.2":
     dependencies:
       "@noble/ciphers": 2.4.0
       "@noble/curves": 2.4.0
@@ -3664,20 +3664,21 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  "@getpaseo/server@0.23.0(effect@4.0.0-rc.112)(react@19.3.1)":
+  "@getpaseo/server@0.23.2(effect@4.0.0-rc.112)(react@19.3.1)":
     dependencies:
       "@agentclientprotocol/sdk": 0.17.1(zod@4.6.7)
       "@anthropic-ai/claude-agent-sdk": 0.3.354(@anthropic-ai/sdk@0.104.2(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(zod@4.6.7)
       "@anthropic-ai/sdk": 0.104.2(zod@4.6.7)
-      "@getpaseo/client": 0.23.0
-      "@getpaseo/highlight": 0.23.0
-      "@getpaseo/plugin": 0.23.0(@getpaseo/client@0.23.0)(@getpaseo/protocol@0.23.0)(react@19.3.1)(typescript@5.9.3)(zod@4.6.7)
-      "@getpaseo/protocol": 0.23.0
-      "@getpaseo/relay": 0.23.0
+      "@getpaseo/client": 0.23.2
+      "@getpaseo/highlight": 0.23.2
+      "@getpaseo/plugin": 0.23.2(@getpaseo/client@0.23.2)(@getpaseo/protocol@0.23.2)(react@19.3.1)(typescript@5.9.3)(zod@4.6.7)
+      "@getpaseo/protocol": 0.23.2
+      "@getpaseo/relay": 0.23.2
       "@isaacs/ttlcache": 2.1.4
       "@modelcontextprotocol/node": 2.1.2(@modelcontextprotocol/server@2.4.0)
       "@modelcontextprotocol/sdk": 1.32.2(zod@4.6.7)
       "@modelcontextprotocol/server": 2.4.0
+      "@noble/curves": 2.4.0
       "@opencode-ai/sdk": 1.14.46
       "@opencode/client": 2.0.10(effect@4.0.0-rc.112)
       "@silvia-odwyer/photon-node": 0.3.4

@@ -11,7 +11,7 @@ import {
 } from "../node_modules/@getpaseo/server/dist/server/server/pid-lock.js";
 import type { AttachedAgent, DiscoveryClient } from "./discovery.js";
 import { PROVIDER_ID } from "./ids.js";
-import { cachesCommands, isAgentOpen, markRefreshed } from "./open-agents.js";
+import { cachesCommands, firstRefresh, isAgentOpen } from "./open-agents.js";
 import {
   importIntoSessionWorkspace,
   sessionWorkspaceTitle,
@@ -181,10 +181,8 @@ export async function connectPaseoHost(
             if (error) throw new Error(error);
             return;
           }
-          if (agent.status === "closed" || !markRefreshed(agentId)) {
+          if (agent.status === "closed" || firstRefresh(agentId))
             await client.refreshAgent(agentId);
-          }
-          return;
         },
       },
     };
